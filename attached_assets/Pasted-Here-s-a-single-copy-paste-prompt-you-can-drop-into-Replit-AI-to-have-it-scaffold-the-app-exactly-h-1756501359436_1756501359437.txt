@@ -1,0 +1,326 @@
+Here’s a single, copy-paste prompt you can drop into Replit AI to have it scaffold the app exactly how you described—using your uploaded accountability sheet as the baseline, plus the permissioned “communities → subgroups → commanders” model and extra features.
+
+⸻
+
+Build a Permissioned “Church Accountability” Web App (Full-Stack on Replit)
+
+Goal
+
+Create a production-ready accountability platform for church institutions. It must replicate all fields and behaviors from the provided accountability sheet and add richer features for permissioned communities, subgroups with “commanders,” bookings, priority-labeled questions, analytics, and auditability.
+
+The spreadsheet columns and concepts that must be represented in the data model and UI include:
+	•	Personal info: Name and role indicators (e.g., Admin)
+	•	Disciplines/habits with targets & logs: Bible Reading (chapters per day), Fasting (per week), Morning Intimacy (mins), Midnight Intercessory Prayer (mins), Prayer, Meditation, 1 Day Monthly Retreat, Prayer Walk, Evangelism, 1hr of Silence
+	•	Daily check grid for days 1…31 with possible values such as Yes/No/Partially/Sick/Feeling Tired/Blank
+	•	Instructional header text (Bible version, Fasting windows, scriptures, etc.) must be displayed in-app as a configurable guidance panel
+Use this as the canonical reference for required fields and daily tracking UI.  ￼
+
+⸻
+
+Stack & Project Setup (Replit)
+	•	Monorepo with:
+	•	server/ → Node.js + Express + Prisma ORM + SQLite (dev) and Postgres (prod-ready via DATABASE_URL)
+	•	web/ → React + Vite + TypeScript + React Router
+	•	Auth: JWT-based email/password + optional invite links; roles via RBAC middleware.
+	•	Security: Helmet, CORS, rate limiting; server-side input validation with Zod; server logging with pino.
+	•	Testing: Vitest (web), Jest (server) + supertest for endpoints.
+	•	Dev UX: One-click npm run dev concurrently starts server and web.
+
+⸻
+
+Roles & Permission Model (RBAC)
+	•	SuperAdmin: creates institutions and communities; manages global settings and scripture guidance panel.
+	•	InstitutionAdmin (aka Church Admin): invites members, creates communities, assigns CommunityModerators, promotes/demotes Commanders.
+	•	CommunityModerator: manages one community; creates subgroups, assigns Commanders, handles reports and moderation.
+	•	Commander: owns a subgroup, sees subgroup members’ logs, books meetings, answers questions, marks follow-ups; can also belong to another subgroup as a member.
+	•	Member: logs daily disciplines; books meetings with their commander; sends questions with priority labels.
+	•	Guest (optional): read-only access if granted to specified dashboards (privacy-safe and aggregated).
+
+Enforce: Communities are private/permissioned. Membership is by invite or approval. Subgroups inherit parent community permissions. Only designated roles can see PII for their scope.
+
+⸻
+
+Core Concepts
+	•	Institution → Community (permission gate) → Subgroup (owned by a Commander) → Members
+	•	DisciplineTemplate defines the set of required practices and their display (e.g., Bible Reading, Fasting, etc.).
+	•	DailyLog captures per-member daily entries (1–31 grid UI per month) with enumerated statuses and numeric targets/actuals.
+	•	Questions: member-to-commander messages with Priority = {Low, Normal, High, Urgent}, status workflow {Open, In-Progress, Answered, Archived}, optional tags and attachments.
+	•	Meetings: booking between member and commander (one-to-one). Timeslots, reminders, and outcomes.
+	•	GuidancePanel: configurable scriptures/instructions shown on dashboard (content admin-editable to mirror the sheet header).
+	•	AuditLog: append-only trail (who changed what, when).
+
+⸻
+
+Database Schema (Prisma)
+
+Create models reflecting the sheet and the new features:
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  passwordHash String
+  displayName  String
+  // role within institution scope is mediated via Membership
+  memberships  Membership[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Institution {
+  id           String @id @default(cuid())
+  name         String
+  communities  Community[]
+  createdAt    DateTime @default(now())
+}
+
+model Community {
+  id             String @id @default(cuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id])
+  name           String
+  description    String?
+  isPrivate      Boolean @default(true)
+  subgroups      Subgroup[]
+  memberships    Membership[]
+  guidancePanel  GuidancePanel?
+  createdAt      DateTime @default(now())
+}
+
+model Subgroup {
+  id          String @id @default(cuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  name        String
+  commanderId String // User who leads this subgroup
+  commander   User   @relation(fields: [commanderId], references: [id])
+  members     Membership[] // members assigned here in addition to community
+  createdAt   DateTime @default(now())
+}
+
+enum Role {
+  SuperAdmin
+  InstitutionAdmin
+  CommunityModerator
+  Commander
+  Member
+}
+
+model Membership {
+  id           String @id @default(cuid())
+  userId       String
+  user         User @relation(fields: [userId], references: [id])
+  communityId  String
+  community    Community @relation(fields: [communityId], references: [id])
+  role         Role    @default(Member)
+  subgroupId   String?
+  subgroup     Subgroup? @relation(fields: [subgroupId], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model GuidancePanel {
+  id           String @id @default(cuid())
+  communityId  String @unique
+  // e.g., Bible version, fasting times, scripture refs—admin configurable
+  contentMarkdown String
+  updatedByUserId String
+  updatedAt       DateTime @updatedAt
+}
+
+enum DayStatus {
+  Yes
+  No
+  Partially
+  Sick
+  FeelingTired
+  Blank
+}
+
+model DisciplineTemplate {
+  id          String @id @default(cuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  key         String  // e.g., 'bibleReading', 'fasting', 'morningIntimacy', etc.
+  label       String  // display label from the sheet
+  unit        String? // 'mins', 'chapters', 'perWeek', etc.
+  isNumeric   Boolean @default(false)
+  isDailyGrid Boolean @default(true)
+  order       Int
+}
+
+model DailyLog {
+  id           String @id @default(cuid())
+  userId       String
+  user         User @relation(fields: [userId], references: [id])
+  communityId  String
+  month        Int   // 1-12
+  year         Int
+  // Targets/actuals per discipline can be captured either as JSON or as rows:
+  entries      Json  // { bibleReading: {target: 3, actual: 3}, fasting: {...}, morningIntimacy:{mins:45}, ... }
+  // 1..31 daily statuses per discipline (for grid rendering)
+  dayStatus    Json  // { "1": "Yes", "2":"Partially", ... } using DayStatus
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum Priority {
+  Low
+  Normal
+  High
+  Urgent
+}
+
+enum TicketStatus {
+  Open
+  InProgress
+  Answered
+  Archived
+}
+
+model Question {
+  id            String @id @default(cuid())
+  communityId   String
+  subgroupId    String?
+  fromUserId    String
+  toCommanderId String
+  title         String
+  body          String
+  priority      Priority @default(Normal)
+  status        TicketStatus @default(Open)
+  tags          String[] 
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Meeting {
+  id            String @id @default(cuid())
+  communityId   String
+  subgroupId    String?
+  memberId      String
+  commanderId   String
+  startsAt      DateTime
+  endsAt        DateTime
+  location      String? // online link or room
+  notes         String?
+  outcome       String? // follow-up, prayer points, action items
+  createdAt     DateTime @default(now())
+}
+
+model AuditLog {
+  id          String @id @default(cuid())
+  actorId     String
+  communityId String?
+  entity      String
+  entityId    String
+  action      String
+  diff        Json?
+  createdAt   DateTime @default(now())
+}
+
+
+⸻
+
+API (Express) – Key Endpoints
+
+Namespace routes by resource; all requests require JWT unless noted.
+	•	POST /auth/register, POST /auth/login, POST /auth/invite/accept
+	•	POST /institutions (SuperAdmin), GET /institutions/:id
+	•	POST /communities (InstitutionAdmin), GET /communities/:id
+	•	POST /communities/:id/guidance (Admin/Moderator) – updates GuidancePanel
+	•	POST /communities/:id/subgroups (Moderator)
+	•	POST /subgroups/:id/assign-commander (Moderator)
+	•	POST /communities/:id/invite (Moderator/Admin) – invite members (email)
+	•	GET /me/memberships – list user’s communities & roles
+	•	GET /communities/:id/discipline-templates – list required fields mirroring the sheet
+	•	POST /communities/:id/daily-log – upsert monthly log (validate 1..31 grid, allowed statuses)
+	•	GET /communities/:id/daily-log?userId=&month=&year=
+	•	POST /questions (Member→Commander), PATCH /questions/:id (Commander)
+	•	POST /meetings/slots (Commander publishes availability), POST /meetings/book (Member books), PATCH /meetings/:id
+	•	GET /reports/community-summary?month=&year= – aggregated stats
+	•	GET /audit (Admin) – filter by actor, entity, date
+
+Validation:
+	•	Enforce scope: user must belong to community; only commander of a subgroup can view that subgroup’s member data.
+
+⸻
+
+Frontend (React) – Pages & UX
+	1.	Login / Invite Accept
+	2.	Community Dashboard
+	•	Guidance Panel (renders editor markdown from admin)
+	•	My Month Grid: 1..31 cell grid with dropdown statuses {Yes/No/Partially/Sick/Feeling Tired/Blank}; numeric inputs for mins/chapters as per template.
+	•	Targets & Progress: show streaks, completion %, sparkline of last 6 weeks.
+	3.	Subgroup View (Commander)
+	•	Member list with quick filters by completion %, “falling behind” flag, last update timestamp.
+	•	One-click nudge/reminder.
+	4.	Questions
+	•	Member: compose (priority selector, tags), see statuses; Commander: triage board by Priority/Status.
+	5.	Meetings
+	•	Commander publishes availability; Member books a slot; calendar view; reminders.
+	6.	Reports
+	•	Community/month summary: completion rates per discipline, distribution of statuses, top needs (from questions tags).
+	•	Export CSV/PDF (aggregate only; respect privacy).
+	7.	Admin
+	•	Manage invites & roles; create subgroups; assign commanders; edit Guidance Panel (scripture/instructions).
+	8.	Profile & Consent
+	•	Timezone, notification preferences, data consent notice.
+
+Accessibility: keyboard-friendly grid, ARIA labels, high-contrast mode toggle.
+
+⸻
+
+Extra Features to Implement
+	•	Import Wizard: upload CSV exported from the current sheet; map columns to DisciplineTemplate keys and populate DailyLogs for the correct month/year.
+	•	Reminders & Streaks: daily push/email reminders; streak badges; “grace days” handling.
+	•	Privacy: role-scoped visibility; commanders only see their subgroup; moderators get community aggregate; admins can export only aggregated reports.
+	•	Moderation: soft-delete logs/questions; ban user from a community; flagged words list for questions.
+	•	Audit Log: every write endpoint records actor, entity, action, and diff JSON.
+	•	Configurable Enumerations: allow admins to customize the set {Yes/No/Partially/Sick/Feeling Tired/Blank} if needed, but default to those values.
+
+⸻
+
+Data Seeding
+	•	Seed an Institution + two Communities (private), create:
+	•	1 Moderator each; 2 Subgroups per Community; assign 1 Commander per Subgroup
+	•	6 Members total distributed across subgroups
+	•	Seed GuidancePanel with the initial instructions from the sheet header (Bible version, fasting windows, scripture references).
+	•	Seed DisciplineTemplate items matching the sheet field list and order.
+
+⸻
+
+Validation Rules (Examples)
+	•	Bible Reading target units = chapters/day; collect numeric actuals; grid stores status per day.
+	•	Fasting target = N per week; UI displays weekly check indicators and monthly summary.
+	•	Daily grid accepts only enumerated statuses; display legend matching sheet semantics.
+	•	Meeting bookings prevent overlaps; commander can cap max per day.
+
+⸻
+
+Non-Functional Requirements
+	•	Performance: community dashboards must load in <500ms (cached summaries); paginate lists.
+	•	Security: rate-limit auth endpoints; hash passwords with bcrypt; rotate JWT secret via env; enforce HTTPS in production.
+	•	Logging: pino logs with requestId; persist errors.
+	•	Tests: at least 10 endpoint tests and 5 component tests; include one import-wizard test.
+
+⸻
+
+Commands
+	•	npm run setup → install, prisma migrate dev, seed
+	•	npm run dev → concurrently runs server and web
+	•	npm run test → run server and web tests
+	•	npm run build && npm start → prod mode
+
+⸻
+
+Acceptance Criteria (DoD)
+	•	I can create a Community, mark it private, invite users, create Subgroups, and assign Commanders.
+	•	A Member can fill their 1..31 daily grid and discipline numeric fields for the current month, mirroring the sheet behaviors and statuses.
+	•	A member can book a meeting with their commander, and send a question with a priority.
+	•	Commanders can view only their subgroup’s member data; Moderators can see full community aggregates; Admins can see/manage roles.
+	•	There is an Import Wizard that ingests CSV to populate logs.
+	•	There are Reports for monthly aggregated completion + a downloadable CSV.
+	•	AuditLog captures create/update/delete of logs, questions, meetings, and role changes.
+	•	All fields from the sheet are present and enforced as templates in the UI.  ￼
+
+⸻
+
+Build it now.
