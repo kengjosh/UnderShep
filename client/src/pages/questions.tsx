@@ -1,0 +1,246 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import Sidebar from "@/components/sidebar";
+import QuestionModal from "@/components/question-modal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function Questions() {
+  const [questionModalOpen, setQuestionModalOpen] = useState(false);
+
+  // Get user's sent questions
+  const { data: sentQuestions, isLoading: loadingSent } = useQuery({
+    queryKey: ["/api/questions"],
+  });
+
+  // Get received questions (if user is a commander)
+  const { data: receivedQuestions, isLoading: loadingReceived } = useQuery({
+    queryKey: ["/api/questions", { type: "received" }],
+  });
+
+  const updateQuestionMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const res = await apiRequest("PATCH", `/api/questions/${id}`, { status });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+    },
+  });
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "Urgent": return "bg-red-100 text-red-800";
+      case "High": return "bg-orange-100 text-orange-800";
+      case "Normal": return "bg-yellow-100 text-yellow-800";
+      case "Low": return "bg-blue-100 text-blue-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Answered": return "text-green-600";
+      case "InProgress": return "text-blue-600";
+      case "Open": return "text-orange-600";
+      case "Archived": return "text-gray-600";
+      default: return "text-gray-600";
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  return (
+    <div className="min-h-screen flex bg-background">
+      <Sidebar />
+      
+      <main className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <header className="bg-card border-b border-border px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold">Questions</h2>
+              <p className="text-muted-foreground">
+                Communicate with your commander and manage inquiries
+              </p>
+            </div>
+            <Button 
+              onClick={() => setQuestionModalOpen(true)}
+              data-testid="button-new-question"
+            >
+              <i className="fas fa-plus mr-2"></i>
+              New Question
+            </Button>
+          </div>
+        </header>
+
+        {/* Content */}
+        <div className="flex-1 overflow-auto p-6">
+          <Tabs defaultValue="sent" className="w-full">
+            <TabsList>
+              <TabsTrigger value="sent">My Questions</TabsTrigger>
+              <TabsTrigger value="received">Received Questions</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="sent" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Questions I've Asked</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {loadingSent ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                      <p className="text-muted-foreground mt-2">Loading questions...</p>
+                    </div>
+                  ) : sentQuestions && sentQuestions.length > 0 ? (
+                    <div className="space-y-4">
+                      {sentQuestions.map((question: any) => (
+                        <div key={question.id} className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-lg mb-1">{question.title}</h3>
+                              <p className="text-muted-foreground text-sm mb-2">{question.body}</p>
+                              <div className="flex items-center space-x-3 text-xs text-muted-foreground">
+                                <span>
+                                  <i className="fas fa-clock mr-1"></i>
+                                  {formatDate(question.createdAt)}
+                                </span>
+                                {question.tags && question.tags.length > 0 && (
+                                  <div className="flex items-center space-x-1">
+                                    <i className="fas fa-tags mr-1"></i>
+                                    {question.tags.slice(0, 2).map((tag: string, index: number) => (
+                                      <Badge key={index} variant="secondary" className="text-xs">
+                                        {tag}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end space-y-2 ml-4">
+                              <Badge className={getPriorityColor(question.priority)}>
+                                {question.priority}
+                              </Badge>
+                              <span className={`text-sm font-medium ${getStatusColor(question.status)}`}>
+                                {question.status}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <i className="fas fa-question-circle text-4xl text-muted-foreground mb-4"></i>
+                      <h3 className="text-lg font-medium mb-2">No questions yet</h3>
+                      <p className="text-muted-foreground mb-4">
+                        Ask your commander about spiritual guidance, scheduling, or any concerns.
+                      </p>
+                      <Button onClick={() => setQuestionModalOpen(true)}>
+                        Ask Your First Question
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="received" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Questions from My Members</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {loadingReceived ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                      <p className="text-muted-foreground mt-2">Loading questions...</p>
+                    </div>
+                  ) : receivedQuestions && receivedQuestions.length > 0 ? (
+                    <div className="space-y-4">
+                      {receivedQuestions.map((question: any) => (
+                        <div key={question.id} className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-lg mb-1">{question.title}</h3>
+                              <p className="text-muted-foreground text-sm mb-2">{question.body}</p>
+                              <div className="flex items-center space-x-3 text-xs text-muted-foreground">
+                                <span>
+                                  <i className="fas fa-user mr-1"></i>
+                                  From Member
+                                </span>
+                                <span>
+                                  <i className="fas fa-clock mr-1"></i>
+                                  {formatDate(question.createdAt)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end space-y-2 ml-4">
+                              <Badge className={getPriorityColor(question.priority)}>
+                                {question.priority}
+                              </Badge>
+                              <div className="flex space-x-2">
+                                {question.status === "Open" && (
+                                  <Button
+                                    size="sm"
+                                    onClick={() => updateQuestionMutation.mutate({ 
+                                      id: question.id, 
+                                      status: "InProgress" 
+                                    })}
+                                    disabled={updateQuestionMutation.isPending}
+                                  >
+                                    Start Review
+                                  </Button>
+                                )}
+                                {question.status === "InProgress" && (
+                                  <Button
+                                    size="sm"
+                                    onClick={() => updateQuestionMutation.mutate({ 
+                                      id: question.id, 
+                                      status: "Answered" 
+                                    })}
+                                    disabled={updateQuestionMutation.isPending}
+                                  >
+                                    Mark Answered
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <i className="fas fa-inbox text-4xl text-muted-foreground mb-4"></i>
+                      <h3 className="text-lg font-medium mb-2">No questions received</h3>
+                      <p className="text-muted-foreground">
+                        Questions from your subgroup members will appear here.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+
+      <QuestionModal 
+        isOpen={questionModalOpen}
+        onClose={() => setQuestionModalOpen(false)}
+      />
+    </div>
+  );
+}

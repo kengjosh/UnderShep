@@ -1,0 +1,222 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { setupAuth } from "./auth";
+import { storage } from "./storage";
+import { z } from "zod";
+import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema } from "@shared/schema";
+
+export function registerRoutes(app: Express): Server {
+  setupAuth(app);
+
+  // Middleware to check authentication
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    next();
+  };
+
+  // Get user's memberships and communities
+  app.get("/api/memberships", requireAuth, async (req, res) => {
+    try {
+      const memberships = await storage.getUserMemberships(req.user!.id);
+      res.json(memberships);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch memberships" });
+    }
+  });
+
+  // Get discipline templates for a community
+  app.get("/api/communities/:id/discipline-templates", requireAuth, async (req, res) => {
+    try {
+      const templates = await storage.getDisciplineTemplatesByCommunity(req.params.id);
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch discipline templates" });
+    }
+  });
+
+  // Get guidance panel for a community
+  app.get("/api/communities/:id/guidance", requireAuth, async (req, res) => {
+    try {
+      const panel = await storage.getGuidancePanelByCommunity(req.params.id);
+      res.json(panel || { contentMarkdown: "" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch guidance panel" });
+    }
+  });
+
+  // Create or update daily log
+  app.post("/api/communities/:id/daily-log", requireAuth, async (req, res) => {
+    try {
+      const validated = insertDailyLogSchema.parse({
+        ...req.body,
+        userId: req.user!.id,
+        communityId: req.params.id,
+      });
+      
+      const log = await storage.createOrUpdateDailyLog(validated);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: req.params.id,
+        entity: "daily_log",
+        entityId: log.id,
+        action: "upsert",
+        diff: { entries: req.body.entries, dayStatus: req.body.dayStatus },
+      });
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid daily log data" });
+    }
+  });
+
+  // Get daily log
+  app.get("/api/communities/:id/daily-log", requireAuth, async (req, res) => {
+    try {
+      const { month, year, userId } = req.query;
+      const targetUserId = userId || req.user!.id;
+      
+      const log = await storage.getDailyLog(
+        targetUserId as string,
+        req.params.id,
+        parseInt(month as string),
+        parseInt(year as string)
+      );
+      
+      if (!log) {
+        // Return empty log structure
+        res.json({
+          entries: {},
+          dayStatus: {},
+          month: parseInt(month as string),
+          year: parseInt(year as string),
+        });
+      } else {
+        res.json(log);
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch daily log" });
+    }
+  });
+
+  // Create question
+  app.post("/api/questions", requireAuth, async (req, res) => {
+    try {
+      const validated = insertQuestionSchema.parse({
+        ...req.body,
+        fromUserId: req.user!.id,
+      });
+      
+      const question = await storage.createQuestion(validated);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: question.communityId,
+        entity: "question",
+        entityId: question.id,
+        action: "create",
+        diff: validated,
+      });
+      
+      res.json(question);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid question data" });
+    }
+  });
+
+  // Get questions for user
+  app.get("/api/questions", requireAuth, async (req, res) => {
+    try {
+      const { type } = req.query;
+      let questions;
+      
+      if (type === "received") {
+        questions = await storage.getQuestionsByCommander(req.user!.id);
+      } else {
+        questions = await storage.getQuestionsByUser(req.user!.id);
+      }
+      
+      res.json(questions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch questions" });
+    }
+  });
+
+  // Update question status
+  app.patch("/api/questions/:id", requireAuth, async (req, res) => {
+    try {
+      const { status, response } = req.body;
+      const updates: any = {};
+      
+      if (status) updates.status = status;
+      if (response) updates.response = response;
+      
+      const question = await storage.updateQuestion(req.params.id, updates);
+      
+      if (question) {
+        // Create audit log
+        await storage.createAuditLog({
+          actorId: req.user!.id,
+          communityId: question.communityId,
+          entity: "question",
+          entityId: question.id,
+          action: "update",
+          diff: updates,
+        });
+        
+        res.json(question);
+      } else {
+        res.status(404).json({ message: "Question not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update question" });
+    }
+  });
+
+  // Create meeting
+  app.post("/api/meetings", requireAuth, async (req, res) => {
+    try {
+      const validated = insertMeetingSchema.parse(req.body);
+      const meeting = await storage.createMeeting(validated);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: meeting.communityId,
+        entity: "meeting",
+        entityId: meeting.id,
+        action: "create",
+        diff: validated,
+      });
+      
+      res.json(meeting);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid meeting data" });
+    }
+  });
+
+  // Get meetings
+  app.get("/api/meetings", requireAuth, async (req, res) => {
+    try {
+      const { type } = req.query;
+      let meetings;
+      
+      if (type === "commander") {
+        meetings = await storage.getMeetingsByCommander(req.user!.id);
+      } else {
+        meetings = await storage.getMeetingsByMember(req.user!.id);
+      }
+      
+      res.json(meetings);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch meetings" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

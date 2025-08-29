@@ -1,0 +1,57 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export default function GuidancePanel() {
+  // Get guidance panel content
+  const { data: guidancePanel } = useQuery({
+    queryKey: ["/api/communities/default/guidance"],
+  });
+
+  const defaultGuidance = [
+    {
+      title: "Bible Reading",
+      content: "AMP Version - 1 or 2 chapters daily, reading slowly 2-3 times"
+    },
+    {
+      title: "Fasting", 
+      content: "12noon for starters, 3pm for growers (2 hrs prayer: Tongues, Precise Petition, Thanksgiving) - Philippians 4:6"
+    },
+    {
+      title: "Morning Intimacy",
+      content: "Pick your preferred time (Thanksgiving, Adoring, Worship) - Psalm 63"
+    },
+    {
+      title: "Midnight Intercessory Prayer",
+      content: "Warfare prayer for family and others - Is. 54:17, Eph. 6:11-18, 2 Cor. 10:3-5"
+    }
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <i className="fas fa-book-open text-primary mr-2"></i>
+          Spiritual Discipline Guidelines
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid md:grid-cols-2 gap-4 text-sm">
+          {defaultGuidance.map((item, index) => (
+            <div key={index}>
+              <h4 className="font-medium text-primary mb-2">{item.title}</h4>
+              <p className="text-muted-foreground">{item.content}</p>
+            </div>
+          ))}
+        </div>
+        
+        {guidancePanel?.contentMarkdown && (
+          <div className="mt-4 pt-4 border-t border-border">
+            <div className="prose prose-sm max-w-none">
+              <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown }} />
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
