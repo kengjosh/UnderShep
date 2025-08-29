@@ -1,18 +1,20 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
+import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
+import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756502892928.png";
 
 export default function Sidebar() {
   const { user, logoutMutation } = useAuth();
   const [location, setLocation] = useLocation();
 
   const navigation = [
-    { name: "Dashboard", href: "/", icon: "fas fa-home" },
-    { name: "My Tracking", href: "/tracking", icon: "fas fa-calendar-check" },
-    { name: "Questions", href: "/questions", icon: "fas fa-question-circle" },
-    { name: "Meetings", href: "/meetings", icon: "fas fa-calendar-alt" },
-    { name: "My Subgroup", href: "/subgroup", icon: "fas fa-users" },
-    { name: "Reports", href: "/reports", icon: "fas fa-chart-line" },
-    { name: "Admin", href: "/admin", icon: "fas fa-cog" },
+    { name: "Dashboard", href: "/", icon: Home },
+    { name: "My Tracking", href: "/tracking", icon: Calendar },
+    { name: "Questions", href: "/questions", icon: MessageCircle },
+    { name: "Meetings", href: "/meetings", icon: CalendarDays },
+    { name: "My Subgroup", href: "/subgroup", icon: Users },
+    { name: "Reports", href: "/reports", icon: BarChart },
+    { name: "Admin", href: "/admin", icon: Settings },
   ];
 
   const isActive = (href: string) => {
@@ -32,15 +34,19 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-64 bg-card border-r border-border flex flex-col">
-      <div className="p-6 border-b border-border">
+    <aside className="w-64 bg-gradient-to-b from-card to-card/50 border-r border-border flex flex-col backdrop-blur-sm">
+      <div className="p-6 border-b border-border/50">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-            <i className="fas fa-cross text-primary-foreground"></i>
+          <div className="w-12 h-12 rounded-xl overflow-hidden bg-primary/10 flex items-center justify-center">
+            <img 
+              src={logoImage} 
+              alt="WAYMARK Logo" 
+              className="w-8 h-8 object-contain"
+            />
           </div>
           <div>
-            <h1 className="font-semibold text-lg">Accountability</h1>
-            <p className="text-sm text-muted-foreground">Faith Community</p>
+            <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">WAYMARK</h1>
+            <p className="text-sm text-muted-foreground">Faith Journey</p>
           </div>
         </div>
       </div>
@@ -50,17 +56,19 @@ export default function Sidebar() {
           <button
             key={item.name}
             onClick={() => setLocation(item.href)}
-            className={`w-full flex items-center space-x-3 px-3 py-2 rounded-md text-left transition-colors ${
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left transition-all duration-200 group ${
               isActive(item.href)
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-accent hover:text-accent-foreground"
+                ? "bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg transform scale-105"
+                : "hover:bg-accent/50 hover:text-accent-foreground hover:translate-x-1"
             }`}
             data-testid={`nav-${item.name.toLowerCase().replace(" ", "-")}`}
           >
-            <i className={`${item.icon} w-5`}></i>
-            <span>{item.name}</span>
+            <item.icon className={`w-5 h-5 transition-transform duration-200 ${
+              isActive(item.href) ? "" : "group-hover:scale-110"
+            }`} />
+            <span className="font-medium">{item.name}</span>
             {item.name === "Questions" && (
-              <span className="ml-auto bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs">
+              <span className="ml-auto bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
                 3
               </span>
             )}
@@ -70,23 +78,23 @@ export default function Sidebar() {
       
       <div className="p-4 border-t border-border">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-            <span className="text-primary-foreground text-sm font-medium">
+          <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center ring-2 ring-primary/20">
+            <span className="text-primary-foreground text-sm font-bold">
               {user ? getInitials(user.displayName) : "??"}
             </span>
           </div>
           <div className="flex-1">
-            <p className="font-medium text-sm" data-testid="text-user-name">
+            <p className="font-semibold text-sm" data-testid="text-user-name">
               {user?.displayName || "Unknown User"}
             </p>
             <p className="text-xs text-muted-foreground">Member</p>
           </div>
           <button
             onClick={() => logoutMutation.mutate()}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-destructive transition-colors duration-200 p-2 hover:bg-destructive/10 rounded-lg"
             data-testid="button-logout"
           >
-            <i className="fas fa-sign-out-alt"></i>
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>

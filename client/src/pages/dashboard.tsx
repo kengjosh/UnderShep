@@ -7,6 +7,7 @@ import QuestionModal from "@/components/question-modal";
 import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle } from "lucide-react";
 
 export default function Dashboard() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
@@ -43,34 +44,42 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-primary/5">
       <Sidebar />
       
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-6 py-4">
+        <header className="bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-sm border-b border-border/50 px-6 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-semibold">Dashboard</h2>
-              <p className="text-muted-foreground">
+              <h2 className="text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Dashboard</h2>
+              <p className="text-muted-foreground text-lg">
                 {new Date().toLocaleDateString('en-US', { 
                   month: 'long', 
                   year: 'numeric' 
                 })} - Track your spiritual disciplines
               </p>
             </div>
-            <div className="flex items-center space-x-4">
-              <div className="text-right">
-                <p className="text-sm font-medium">Current Streak</p>
-                <p className="text-2xl font-bold text-primary" data-testid="text-current-streak">
-                  {mockStats.currentStreak} days
+            <div className="flex items-center space-x-6">
+              <div className="text-center p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border border-primary/20">
+                <div className="flex items-center justify-center mb-2">
+                  <Target className="w-5 h-5 text-primary mr-2" />
+                  <p className="text-sm font-medium">Current Streak</p>
+                </div>
+                <p className="text-3xl font-bold text-primary" data-testid="text-current-streak">
+                  {mockStats.currentStreak}
                 </p>
+                <p className="text-xs text-muted-foreground">days</p>
               </div>
-              <div className="text-right">
-                <p className="text-sm font-medium">This Month</p>
-                <p className="text-2xl font-bold text-green-600" data-testid="text-monthly-completion">
-                  {mockStats.monthlyCompletion}%
+              <div className="text-center p-4 bg-gradient-to-br from-green-500/10 to-green-500/5 rounded-xl border border-green-500/20">
+                <div className="flex items-center justify-center mb-2">
+                  <TrendingUp className="w-5 h-5 text-green-600 mr-2" />
+                  <p className="text-sm font-medium">This Month</p>
+                </div>
+                <p className="text-3xl font-bold text-green-600" data-testid="text-monthly-completion">
+                  {mockStats.monthlyCompletion}
                 </p>
+                <p className="text-xs text-muted-foreground">% complete</p>
               </div>
             </div>
           </div>
@@ -82,35 +91,38 @@ export default function Dashboard() {
           <GuidancePanel />
 
           {/* Personal Targets */}
-          <Card>
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle>My Discipline Targets</CardTitle>
+              <CardTitle className="text-xl font-bold flex items-center">
+                <Target className="w-6 h-6 mr-3 text-primary" />
+                My Discipline Targets
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                <div className="text-center p-3 bg-muted rounded-lg">
-                  <i className="fas fa-book text-primary text-xl mb-2"></i>
-                  <p className="font-medium text-sm">Bible Reading</p>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="group text-center p-4 bg-gradient-to-br from-blue-500/10 to-blue-500/5 rounded-xl border border-blue-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                  <BookOpen className="w-8 h-8 text-blue-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
+                  <p className="font-semibold text-sm mb-1">Bible Reading</p>
                   <p className="text-xs text-muted-foreground">3 Chapters</p>
                 </div>
-                <div className="text-center p-3 bg-muted rounded-lg">
-                  <i className="fas fa-moon text-primary text-xl mb-2"></i>
-                  <p className="font-medium text-sm">Fasting</p>
+                <div className="group text-center p-4 bg-gradient-to-br from-purple-500/10 to-purple-500/5 rounded-xl border border-purple-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                  <Moon className="w-8 h-8 text-purple-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
+                  <p className="font-semibold text-sm mb-1">Fasting</p>
                   <p className="text-xs text-muted-foreground">3 Per Week</p>
                 </div>
-                <div className="text-center p-3 bg-muted rounded-lg">
-                  <i className="fas fa-heart text-primary text-xl mb-2"></i>
-                  <p className="font-medium text-sm">Morning Intimacy</p>
+                <div className="group text-center p-4 bg-gradient-to-br from-red-500/10 to-red-500/5 rounded-xl border border-red-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                  <Heart className="w-8 h-8 text-red-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
+                  <p className="font-semibold text-sm mb-1">Morning Intimacy</p>
                   <p className="text-xs text-muted-foreground">45 mins</p>
                 </div>
-                <div className="text-center p-3 bg-muted rounded-lg">
-                  <i className="fas fa-star text-primary text-xl mb-2"></i>
-                  <p className="font-medium text-sm">Midnight Prayer</p>
+                <div className="group text-center p-4 bg-gradient-to-br from-yellow-500/10 to-yellow-500/5 rounded-xl border border-yellow-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                  <Star className="w-8 h-8 text-yellow-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
+                  <p className="font-semibold text-sm mb-1">Midnight Prayer</p>
                   <p className="text-xs text-muted-foreground">60 mins</p>
                 </div>
-                <div className="text-center p-3 bg-muted rounded-lg">
-                  <i className="fas fa-leaf text-primary text-xl mb-2"></i>
-                  <p className="font-medium text-sm">Meditation</p>
+                <div className="group text-center p-4 bg-gradient-to-br from-green-500/10 to-green-500/5 rounded-xl border border-green-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                  <Leaf className="w-8 h-8 text-green-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
+                  <p className="font-semibold text-sm mb-1">Meditation</p>
                   <p className="text-xs text-muted-foreground">15 mins</p>
                 </div>
               </div>
@@ -127,13 +139,18 @@ export default function Dashboard() {
           {/* Quick Actions & Recent Activity */}
           <div className="grid md:grid-cols-2 gap-6">
             {/* Questions Panel */}
-            <Card>
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Questions for Commander</CardTitle>
+                <CardTitle className="text-lg font-bold flex items-center">
+                  <MessageCircle className="w-5 h-5 mr-3 text-primary" />
+                  Questions for Commander
+                </CardTitle>
                 <Button 
                   onClick={() => setQuestionModalOpen(true)}
                   data-testid="button-ask-question"
+                  className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-lg hover:shadow-xl transition-all duration-200"
                 >
+                  <Plus className="w-4 h-4 mr-2" />
                   Ask Question
                 </Button>
               </CardHeader>
@@ -141,10 +158,10 @@ export default function Dashboard() {
                 <div className="space-y-3">
                   {questions && Array.isArray(questions) && questions.length > 0 ? (
                     questions.slice(0, 2).map((question: any) => (
-                      <div key={question.id} className="p-3 bg-muted rounded-lg">
+                      <div key={question.id} className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50 hover:shadow-md transition-all duration-200 hover:scale-[1.02]">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-medium">{question.title}</span>
-                          <span className={`px-2 py-1 text-xs rounded-full ${
+                          <span className="text-sm font-semibold">{question.title}</span>
+                          <span className={`px-3 py-1 text-xs rounded-full font-medium ${
                             question.priority === 'High' ? 'bg-red-100 text-red-800' :
                             question.priority === 'Normal' ? 'bg-yellow-100 text-yellow-800' :
                             'bg-blue-100 text-blue-800'
@@ -152,14 +169,14 @@ export default function Dashboard() {
                             {question.priority}
                           </span>
                         </div>
-                        <p className="text-sm text-muted-foreground">{question.body}</p>
-                        <div className="flex items-center mt-2 text-xs text-muted-foreground">
-                          <i className="fas fa-clock mr-1"></i>
+                        <p className="text-sm text-muted-foreground mb-3">{question.body}</p>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3 mr-2" />
                           <span>{new Date(question.createdAt).toLocaleDateString()}</span>
-                          <span className={`ml-auto ${
-                            question.status === 'Answered' ? 'text-green-600' :
-                            question.status === 'InProgress' ? 'text-blue-600' :
-                            'text-orange-600'
+                          <span className={`ml-auto px-2 py-1 rounded-full font-medium ${
+                            question.status === 'Answered' ? 'bg-green-100 text-green-700' :
+                            question.status === 'InProgress' ? 'bg-blue-100 text-blue-700' :
+                            'bg-orange-100 text-orange-700'
                           }`}>
                             {question.status}
                           </span>
@@ -182,10 +199,17 @@ export default function Dashboard() {
             </Card>
 
             {/* Meetings Panel */}
-            <Card>
+            <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Meetings</CardTitle>
-                <Button data-testid="button-book-meeting">
+                <CardTitle className="text-lg font-bold flex items-center">
+                  <Calendar className="w-5 h-5 mr-3 text-primary" />
+                  Meetings
+                </CardTitle>
+                <Button 
+                  data-testid="button-book-meeting"
+                  className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-lg hover:shadow-xl transition-all duration-200"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
                   Book Meeting
                 </Button>
               </CardHeader>
@@ -193,18 +217,19 @@ export default function Dashboard() {
                 <div className="space-y-3">
                   {meetings && Array.isArray(meetings) && meetings.length > 0 ? (
                     meetings.slice(0, 2).map((meeting: any) => (
-                      <div key={meeting.id} className="p-3 bg-muted rounded-lg">
+                      <div key={meeting.id} className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50 hover:shadow-md transition-all duration-200 hover:scale-[1.02]">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-medium">Meeting with Commander</span>
-                          <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">
+                          <span className="text-sm font-semibold">Meeting with Commander</span>
+                          <span className="px-3 py-1 text-xs bg-green-100 text-green-800 rounded-full font-medium">
+                            <CheckCircle className="w-3 h-3 inline mr-1" />
                             Confirmed
                           </span>
                         </div>
-                        <p className="text-sm text-muted-foreground">{meeting.notes || "Review progress and prayer requests"}</p>
-                        <div className="flex items-center mt-2 text-xs text-muted-foreground">
-                          <i className="fas fa-calendar mr-1"></i>
+                        <p className="text-sm text-muted-foreground mb-3">{meeting.notes || "Review progress and prayer requests"}</p>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Calendar className="w-3 h-3 mr-2" />
                           <span>{new Date(meeting.startsAt).toLocaleDateString()}</span>
-                          <i className="fas fa-video ml-3 mr-1"></i>
+                          <Video className="w-3 h-3 ml-4 mr-2" />
                           <span>{meeting.location || "Online"}</span>
                         </div>
                       </div>
@@ -223,30 +248,36 @@ export default function Dashboard() {
           </div>
 
           {/* Progress Analytics */}
-          <Card>
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle>Monthly Progress Overview</CardTitle>
+              <CardTitle className="text-xl font-bold flex items-center">
+                <BarChart3 className="w-6 h-6 mr-3 text-primary" />
+                Monthly Progress Overview
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
                 {[
-                  { label: "Bible Reading", percentage: 89, color: "green" },
-                  { label: "Morning Intimacy", percentage: 78, color: "green" },
-                  { label: "Midnight Prayer", percentage: 72, color: "green" },
-                  { label: "Fasting", percentage: 56, color: "yellow" },
-                  { label: "Meditation", percentage: 94, color: "green" },
+                  { label: "Bible Reading", percentage: 89, color: "green", icon: BookOpen },
+                  { label: "Morning Intimacy", percentage: 78, color: "green", icon: Heart },
+                  { label: "Midnight Prayer", percentage: 72, color: "green", icon: Star },
+                  { label: "Fasting", percentage: 56, color: "yellow", icon: Moon },
+                  { label: "Meditation", percentage: 94, color: "green", icon: Leaf },
                 ].map((item, index) => (
-                  <div key={index} className="text-center">
-                    <div className={`text-2xl font-bold ${
+                  <div key={index} className="text-center p-4 bg-gradient-to-br from-muted/30 to-muted/10 rounded-xl border border-border/30 hover:shadow-lg transition-all duration-300 hover:scale-105">
+                    <item.icon className={`w-8 h-8 mx-auto mb-3 ${
+                      item.color === 'green' ? 'text-green-600' : 'text-yellow-600'
+                    }`} />
+                    <div className={`text-3xl font-bold mb-1 ${
                       item.color === 'green' ? 'text-green-600' : 'text-yellow-600'
                     }`}>
                       {item.percentage}%
                     </div>
-                    <div className="text-sm text-muted-foreground">{item.label}</div>
-                    <div className="w-full bg-muted rounded-full h-2 mt-2">
+                    <div className="text-sm font-medium text-muted-foreground mb-3">{item.label}</div>
+                    <div className="w-full bg-muted/50 rounded-full h-3">
                       <div 
-                        className={`h-2 rounded-full ${
-                          item.color === 'green' ? 'bg-green-600' : 'bg-yellow-600'
+                        className={`h-3 rounded-full transition-all duration-1000 ${
+                          item.color === 'green' ? 'bg-gradient-to-r from-green-500 to-green-600' : 'bg-gradient-to-r from-yellow-500 to-yellow-600'
                         }`}
                         style={{ width: `${item.percentage}%` }}
                       ></div>

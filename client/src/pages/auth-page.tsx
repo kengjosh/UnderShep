@@ -10,6 +10,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
+import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756502892928.png";
+import { Users, Check, Cross, BookOpen, MessageCircle, Calendar } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -66,26 +68,32 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex bg-gradient-to-br from-primary/5 via-background to-primary/10">
       {/* Left side - Forms */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-background">
+      <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center mx-auto mb-4">
-              <i className="fas fa-cross text-primary-foreground text-2xl"></i>
+            <div className="flex items-center justify-center mb-6">
+              <img 
+                src={logoImage} 
+                alt="WAYMARK Logo" 
+                className="h-16 w-auto object-contain filter drop-shadow-lg"
+              />
             </div>
-            <h1 className="text-3xl font-bold">Welcome Back</h1>
-            <p className="text-muted-foreground">Sign in to your accountability platform</p>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
+              Welcome to WAYMARK
+            </h1>
+            <p className="text-muted-foreground text-lg">Your spiritual journey accountability platform</p>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Sign In</TabsTrigger>
-              <TabsTrigger value="register">Sign Up</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50 p-1 rounded-lg">
+              <TabsTrigger value="login" className="rounded-md transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Sign In</TabsTrigger>
+              <TabsTrigger value="register" className="rounded-md transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Sign Up</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="login">
-              <Card>
+            <TabsContent value="login" className="mt-0 animate-in fade-in-50 slide-in-from-bottom-2 duration-300">
+              <Card className="border-0 shadow-xl bg-card/50 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle>Sign In</CardTitle>
                   <CardDescription>
@@ -126,7 +134,7 @@ export default function AuthPage() {
                     </div>
                     <Button
                       type="submit"
-                      className="w-full"
+                      className="w-full bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                       disabled={loginMutation.isPending}
                       data-testid="button-login"
                     >
@@ -137,8 +145,8 @@ export default function AuthPage() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="register">
-              <Card>
+            <TabsContent value="register" className="mt-0 animate-in fade-in-50 slide-in-from-bottom-2 duration-300">
+              <Card className="border-0 shadow-xl bg-card/50 backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle>Create Account</CardTitle>
                   <CardDescription>
@@ -209,7 +217,7 @@ export default function AuthPage() {
                     </div>
                     <Button
                       type="submit"
-                      className="w-full"
+                      className="w-full bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                       disabled={registerMutation.isPending}
                       data-testid="button-register"
                     >
@@ -224,27 +232,34 @@ export default function AuthPage() {
       </div>
 
       {/* Right side - Hero */}
-      <div className="flex-1 bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center p-8">
-        <div className="text-center text-primary-foreground max-w-md">
-          <div className="w-20 h-20 bg-primary-foreground/20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <i className="fas fa-users text-3xl"></i>
+      <div className="flex-1 bg-gradient-to-br from-primary via-primary/90 to-primary/70 flex items-center justify-center p-8 relative overflow-hidden">
+        {/* Background pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-10 left-10 w-32 h-32 bg-primary-foreground rounded-full blur-2xl"></div>
+          <div className="absolute bottom-20 right-20 w-24 h-24 bg-primary-foreground rounded-full blur-xl"></div>
+          <div className="absolute top-1/2 right-10 w-16 h-16 bg-primary-foreground rounded-full blur-lg"></div>
+        </div>
+        
+        <div className="text-center text-primary-foreground max-w-lg relative z-10">
+          <div className="w-24 h-24 bg-primary-foreground/20 rounded-full flex items-center justify-center mx-auto mb-8 backdrop-blur-sm border border-primary-foreground/20">
+            <Cross className="w-12 h-12" />
           </div>
-          <h2 className="text-3xl font-bold mb-4">Join Your Faith Community</h2>
-          <p className="text-lg mb-6 opacity-90">
+          <h2 className="text-4xl font-bold mb-6">Join Your Faith Community</h2>
+          <p className="text-xl mb-8 opacity-95 leading-relaxed">
             Track your spiritual disciplines, connect with your commander, and grow in accountability with fellow believers.
           </p>
-          <div className="space-y-2 text-sm opacity-80">
-            <div className="flex items-center justify-center">
-              <i className="fas fa-check mr-2"></i>
-              <span>Daily discipline tracking</span>
+          <div className="grid grid-cols-1 gap-4 text-left">
+            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
+              <BookOpen className="w-6 h-6 mr-4 flex-shrink-0" />
+              <span className="font-medium">Daily discipline tracking</span>
             </div>
-            <div className="flex items-center justify-center">
-              <i className="fas fa-check mr-2"></i>
-              <span>Commander guidance</span>
+            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
+              <MessageCircle className="w-6 h-6 mr-4 flex-shrink-0" />
+              <span className="font-medium">Commander guidance</span>
             </div>
-            <div className="flex items-center justify-center">
-              <i className="fas fa-check mr-2"></i>
-              <span>Community support</span>
+            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
+              <Users className="w-6 h-6 mr-4 flex-shrink-0" />
+              <span className="font-medium">Community support</span>
             </div>
           </div>
         </div>
