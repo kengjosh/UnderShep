@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756502892928.png";
+import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
 
 export default function Sidebar() {
   const { user, logoutMutation } = useAuth();
@@ -37,11 +37,11 @@ export default function Sidebar() {
     <aside className="w-64 bg-gradient-to-b from-card to-card/50 border-r border-border flex flex-col backdrop-blur-sm">
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center space-x-3">
-          <div className="w-12 h-12 rounded-xl overflow-hidden bg-primary/10 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
             <img 
               src={logoImage} 
               alt="WAYMARK Logo" 
-              className="w-8 h-8 object-contain"
+              className="w-10 h-10 object-contain"
             />
           </div>
           <div>

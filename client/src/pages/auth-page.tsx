@@ -10,8 +10,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756502892928.png";
-import { Users, Check, Cross, BookOpen, MessageCircle, Calendar } from "lucide-react";
+import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -31,6 +31,8 @@ type RegisterForm = z.infer<typeof registerSchema>;
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
   const [activeTab, setActiveTab] = useState("login");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -68,198 +70,322 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-primary/5 via-background to-primary/10">
+    <div className="min-h-screen flex relative overflow-hidden">
+      {/* Animated Background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-primary/70">
+        <div className="absolute inset-0 opacity-30" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+        }}></div>
+        <div className="absolute top-20 left-20 w-72 h-72 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-20 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/4 w-48 h-48 bg-white/10 rounded-full blur-2xl animate-pulse delay-2000"></div>
+      </div>
+      
       {/* Left side - Forms */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-md">
+      <div className="flex-1 flex items-center justify-center p-8 relative z-10">
+        <div className="w-full max-w-lg">
           <div className="text-center mb-8">
-            <div className="flex items-center justify-center mb-6">
+            <div className="flex items-center justify-center mb-8">
               <img 
                 src={logoImage} 
                 alt="WAYMARK Logo" 
-                className="h-16 w-auto object-contain filter drop-shadow-lg"
+                className="h-20 w-auto object-contain filter drop-shadow-xl"
               />
             </div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent mb-2">
+            <h1 className="text-5xl font-bold text-white drop-shadow-2xl mb-3">
               Welcome to WAYMARK
             </h1>
-            <p className="text-muted-foreground text-lg">Your spiritual journey accountability platform</p>
+            <p className="text-white/80 text-xl font-medium drop-shadow-lg">Your spiritual journey accountability platform</p>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50 p-1 rounded-lg">
-              <TabsTrigger value="login" className="rounded-md transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Sign In</TabsTrigger>
-              <TabsTrigger value="register" className="rounded-md transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Sign Up</TabsTrigger>
-            </TabsList>
+            <div className="flex mb-8 p-1 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20">
+              <button
+                onClick={() => setActiveTab("login")}
+                className={`flex-1 py-3 px-6 rounded-xl font-semibold transition-all duration-300 ${
+                  activeTab === "login"
+                    ? "bg-white text-primary shadow-lg transform scale-105"
+                    : "text-white/70 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => setActiveTab("register")}
+                className={`flex-1 py-3 px-6 rounded-xl font-semibold transition-all duration-300 ${
+                  activeTab === "register"
+                    ? "bg-white text-primary shadow-lg transform scale-105"
+                    : "text-white/70 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
 
-            <TabsContent value="login" className="mt-0 animate-in fade-in-50 slide-in-from-bottom-2 duration-300">
-              <Card className="border-0 shadow-xl bg-card/50 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle>Sign In</CardTitle>
-                  <CardDescription>
-                    Enter your credentials to access your account
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">Email</Label>
-                      <Input
-                        id="login-email"
+            {activeTab === "login" && (
+              <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
+                <div className="backdrop-blur-xl bg-white/10 p-8 rounded-3xl border border-white/20 shadow-2xl">
+                  <div className="text-center mb-8">
+                    <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
+                    <p className="text-white/70">Sign in to continue your spiritual journey</p>
+                  </div>
+                  
+                  <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-6">
+                    {/* Modern Email Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Mail className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
                         type="email"
-                        placeholder="your@email.com"
                         {...loginForm.register("email")}
                         data-testid="input-login-email"
+                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="your@email.com"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Email Address
+                      </label>
                       {loginForm.formState.errors.email && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {loginForm.formState.errors.email.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
-                      <Input
-                        id="login-password"
-                        type="password"
-                        placeholder="••••••••"
+
+                    {/* Modern Password Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
+                        type={showPassword ? "text" : "password"}
                         {...loginForm.register("password")}
                         data-testid="input-login-password"
+                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="••••••••"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        ) : (
+                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        )}
+                      </button>
                       {loginForm.formState.errors.password && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {loginForm.formState.errors.password.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <Button
-                      type="submit"
-                      className="w-full bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                      disabled={loginMutation.isPending}
-                      data-testid="button-login"
-                    >
-                      {loginMutation.isPending ? "Signing in..." : "Sign In"}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
 
-            <TabsContent value="register" className="mt-0 animate-in fade-in-50 slide-in-from-bottom-2 duration-300">
-              <Card className="border-0 shadow-xl bg-card/50 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle>Create Account</CardTitle>
-                  <CardDescription>
-                    Join your church accountability community
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="register-email">Email</Label>
-                      <Input
-                        id="register-email"
+                    <div className="pt-4">
+                      <button
+                        type="submit"
+                        disabled={loginMutation.isPending}
+                        data-testid="button-login"
+                        className="w-full bg-gradient-to-r from-white to-white/90 text-primary font-bold py-4 px-6 rounded-2xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group"
+                      >
+                        {loginMutation.isPending ? (
+                          <div className="flex items-center justify-center">
+                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mr-2"></div>
+                            Signing in...
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center">
+                            <Sparkles className="h-5 w-5 mr-2 group-hover:rotate-12 transition-transform" />
+                            Sign In
+                          </div>
+                        )}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "register" && (
+              <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
+                <div className="backdrop-blur-xl bg-white/10 p-8 rounded-3xl border border-white/20 shadow-2xl">
+                  <div className="text-center mb-8">
+                    <h2 className="text-2xl font-bold text-white mb-2">Join WAYMARK</h2>
+                    <p className="text-white/70">Start your accountability journey today</p>
+                  </div>
+                  
+                  <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-6">
+                    {/* Modern Email Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Mail className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
                         type="email"
-                        placeholder="your@email.com"
                         {...registerForm.register("email")}
                         data-testid="input-register-email"
+                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="your@email.com"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Email Address
+                      </label>
                       {registerForm.formState.errors.email && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {registerForm.formState.errors.email.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="register-name">Full Name</Label>
-                      <Input
-                        id="register-name"
+
+                    {/* Modern Name Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <User className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
                         type="text"
-                        placeholder="John Doe"
                         {...registerForm.register("displayName")}
                         data-testid="input-register-name"
+                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="John Doe"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Full Name
+                      </label>
                       {registerForm.formState.errors.displayName && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {registerForm.formState.errors.displayName.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="register-password">Password</Label>
-                      <Input
-                        id="register-password"
-                        type="password"
-                        placeholder="••••••••"
+
+                    {/* Modern Password Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
+                        type={showPassword ? "text" : "password"}
                         {...registerForm.register("password")}
                         data-testid="input-register-password"
+                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="••••••••"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        ) : (
+                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        )}
+                      </button>
                       {registerForm.formState.errors.password && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {registerForm.formState.errors.password.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="register-confirm">Confirm Password</Label>
-                      <Input
-                        id="register-confirm"
-                        type="password"
-                        placeholder="••••••••"
+
+                    {/* Modern Confirm Password Input */}
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
+                      </div>
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
                         {...registerForm.register("confirmPassword")}
                         data-testid="input-register-confirm"
+                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
+                        placeholder="••••••••"
                       />
+                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
+                        Confirm Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        ) : (
+                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        )}
+                      </button>
                       {registerForm.formState.errors.confirmPassword && (
-                        <p className="text-sm text-destructive">
+                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
                           {registerForm.formState.errors.confirmPassword.message}
-                        </p>
+                        </div>
                       )}
                     </div>
-                    <Button
-                      type="submit"
-                      className="w-full bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                      disabled={registerMutation.isPending}
-                      data-testid="button-register"
-                    >
-                      {registerMutation.isPending ? "Creating account..." : "Create Account"}
-                    </Button>
+
+                    <div className="pt-4">
+                      <button
+                        type="submit"
+                        disabled={registerMutation.isPending}
+                        data-testid="button-register"
+                        className="w-full bg-gradient-to-r from-white to-white/90 text-primary font-bold py-4 px-6 rounded-2xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group"
+                      >
+                        {registerMutation.isPending ? (
+                          <div className="flex items-center justify-center">
+                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mr-2"></div>
+                            Creating account...
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center">
+                            <Sparkles className="h-5 w-5 mr-2 group-hover:rotate-12 transition-transform" />
+                            Create Account
+                          </div>
+                        )}
+                      </button>
+                    </div>
                   </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
+                </div>
+              </div>
+            )}
           </Tabs>
         </div>
       </div>
 
       {/* Right side - Hero */}
-      <div className="flex-1 bg-gradient-to-br from-primary via-primary/90 to-primary/70 flex items-center justify-center p-8 relative overflow-hidden">
-        {/* Background pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 left-10 w-32 h-32 bg-primary-foreground rounded-full blur-2xl"></div>
-          <div className="absolute bottom-20 right-20 w-24 h-24 bg-primary-foreground rounded-full blur-xl"></div>
-          <div className="absolute top-1/2 right-10 w-16 h-16 bg-primary-foreground rounded-full blur-lg"></div>
-        </div>
-        
-        <div className="text-center text-primary-foreground max-w-lg relative z-10">
-          <div className="w-24 h-24 bg-primary-foreground/20 rounded-full flex items-center justify-center mx-auto mb-8 backdrop-blur-sm border border-primary-foreground/20">
-            <Cross className="w-12 h-12" />
+      <div className="flex-1 flex items-center justify-center p-8 relative z-10">
+        <div className="text-center text-white max-w-2xl">
+          <div className="w-32 h-32 bg-white/10 backdrop-blur-xl rounded-full flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-2xl">
+            <Cross className="w-16 h-16 text-white drop-shadow-xl" />
           </div>
-          <h2 className="text-4xl font-bold mb-6">Join Your Faith Community</h2>
-          <p className="text-xl mb-8 opacity-95 leading-relaxed">
+          <h2 className="text-5xl font-bold mb-8 drop-shadow-2xl">Join Your Faith Community</h2>
+          <p className="text-2xl mb-12 text-white/90 leading-relaxed drop-shadow-lg font-light">
             Track your spiritual disciplines, connect with your commander, and grow in accountability with fellow believers.
           </p>
-          <div className="grid grid-cols-1 gap-4 text-left">
-            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
-              <BookOpen className="w-6 h-6 mr-4 flex-shrink-0" />
-              <span className="font-medium">Daily discipline tracking</span>
+          <div className="grid grid-cols-1 gap-6 text-left max-w-md mx-auto">
+            <div className="flex items-center bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20 shadow-xl transform transition-all duration-300 hover:scale-105 hover:bg-white/15">
+              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mr-4">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <span className="font-semibold text-lg">Daily discipline tracking</span>
             </div>
-            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
-              <MessageCircle className="w-6 h-6 mr-4 flex-shrink-0" />
-              <span className="font-medium">Commander guidance</span>
+            <div className="flex items-center bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20 shadow-xl transform transition-all duration-300 hover:scale-105 hover:bg-white/15">
+              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mr-4">
+                <MessageCircle className="w-6 h-6" />
+              </div>
+              <span className="font-semibold text-lg">Commander guidance</span>
             </div>
-            <div className="flex items-center bg-primary-foreground/10 rounded-lg p-4 backdrop-blur-sm">
-              <Users className="w-6 h-6 mr-4 flex-shrink-0" />
-              <span className="font-medium">Community support</span>
+            <div className="flex items-center bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20 shadow-xl transform transition-all duration-300 hover:scale-105 hover:bg-white/15">
+              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mr-4">
+                <Users className="w-6 h-6" />
+              </div>
+              <span className="font-semibold text-lg">Community support</span>
             </div>
           </div>
         </div>
