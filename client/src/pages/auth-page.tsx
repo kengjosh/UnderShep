@@ -11,7 +11,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
 import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
-import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles } from "lucide-react";
+import appIcon from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756503508770.png";
+import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -124,84 +125,96 @@ export default function AuthPage() {
 
             {activeTab === "login" && (
               <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
-                <div className="backdrop-blur-xl bg-white/10 p-8 rounded-3xl border border-white/20 shadow-2xl">
+                <div className="space-y-6">
                   <div className="text-center mb-8">
-                    <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
-                    <p className="text-white/70">Sign in to continue your spiritual journey</p>
+                    <h2 className="text-3xl font-bold text-white mb-3">Welcome Back</h2>
+                    <p className="text-white/70 text-lg">Continue your spiritual journey</p>
                   </div>
                   
                   <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-6">
-                    {/* Modern Email Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
-                      </div>
-                      <input
-                        type="email"
-                        {...loginForm.register("email")}
-                        data-testid="input-login-email"
-                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="your@email.com"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Email Address
-                      </label>
-                      {loginForm.formState.errors.email && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {loginForm.formState.errors.email.message}
+                    {/* Email Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <Mail className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Your Email</label>
+                            <input
+                              type="email"
+                              {...loginForm.register("email")}
+                              data-testid="input-login-email"
+                              className="w-full bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                              placeholder="Enter your email address"
+                            />
+                          </div>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Modern Password Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
-                      </div>
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        {...loginForm.register("password")}
-                        data-testid="input-login-password"
-                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="••••••••"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
-                        ) : (
-                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        {loginForm.formState.errors.email && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {loginForm.formState.errors.email.message}
+                          </div>
                         )}
-                      </button>
-                      {loginForm.formState.errors.password && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {loginForm.formState.errors.password.message}
-                        </div>
-                      )}
+                      </div>
                     </div>
 
+                    {/* Password Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <Lock className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Password</label>
+                            <div className="flex items-center">
+                              <input
+                                type={showPassword ? "text" : "password"}
+                                {...loginForm.register("password")}
+                                data-testid="input-login-password"
+                                className="flex-1 bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                                placeholder="Enter your password"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="ml-3 p-2 hover:bg-white/10 rounded-xl transition-colors"
+                              >
+                                {showPassword ? (
+                                  <EyeOff className="h-5 w-5 text-white/60 hover:text-white" />
+                                ) : (
+                                  <Eye className="h-5 w-5 text-white/60 hover:text-white" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        {loginForm.formState.errors.password && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {loginForm.formState.errors.password.message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
                     <div className="pt-4">
                       <button
                         type="submit"
                         disabled={loginMutation.isPending}
                         data-testid="button-login"
-                        className="w-full bg-gradient-to-r from-white to-white/90 text-primary font-bold py-4 px-6 rounded-2xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group"
+                        className="w-full bg-white text-primary font-bold py-6 px-8 rounded-3xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
                       >
+                        <div className="absolute inset-0 bg-gradient-to-r from-white to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         {loginMutation.isPending ? (
-                          <div className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mr-2"></div>
-                            Signing in...
+                          <div className="flex items-center justify-center relative z-10">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
+                            <span className="text-xl">Signing you in...</span>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-center">
-                            <Sparkles className="h-5 w-5 mr-2 group-hover:rotate-12 transition-transform" />
-                            Sign In
+                          <div className="flex items-center justify-center relative z-10">
+                            <span className="text-xl mr-3">Continue to WAYMARK</span>
+                            <ArrowRight className="h-6 w-6 group-hover:translate-x-1 transition-transform" />
                           </div>
                         )}
                       </button>
@@ -213,139 +226,161 @@ export default function AuthPage() {
 
             {activeTab === "register" && (
               <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
-                <div className="backdrop-blur-xl bg-white/10 p-8 rounded-3xl border border-white/20 shadow-2xl">
+                <div className="space-y-6">
                   <div className="text-center mb-8">
-                    <h2 className="text-2xl font-bold text-white mb-2">Join WAYMARK</h2>
-                    <p className="text-white/70">Start your accountability journey today</p>
+                    <h2 className="text-3xl font-bold text-white mb-3">Join WAYMARK</h2>
+                    <p className="text-white/70 text-lg">Start your accountability journey today</p>
                   </div>
                   
                   <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-6">
-                    {/* Modern Email Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
-                      </div>
-                      <input
-                        type="email"
-                        {...registerForm.register("email")}
-                        data-testid="input-register-email"
-                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="your@email.com"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Email Address
-                      </label>
-                      {registerForm.formState.errors.email && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {registerForm.formState.errors.email.message}
+                    {/* Email Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <Mail className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Email Address</label>
+                            <input
+                              type="email"
+                              {...registerForm.register("email")}
+                              data-testid="input-register-email"
+                              className="w-full bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                              placeholder="Enter your email address"
+                            />
+                          </div>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Modern Name Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <User className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
-                      </div>
-                      <input
-                        type="text"
-                        {...registerForm.register("displayName")}
-                        data-testid="input-register-name"
-                        className="w-full pl-12 pr-4 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="John Doe"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Full Name
-                      </label>
-                      {registerForm.formState.errors.displayName && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {registerForm.formState.errors.displayName.message}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Modern Password Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
-                      </div>
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        {...registerForm.register("password")}
-                        data-testid="input-register-password"
-                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="••••••••"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
-                        ) : (
-                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
+                        {registerForm.formState.errors.email && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {registerForm.formState.errors.email.message}
+                          </div>
                         )}
-                      </button>
-                      {registerForm.formState.errors.password && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {registerForm.formState.errors.password.message}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Modern Confirm Password Input */}
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-white/40 group-focus-within:text-white/70 transition-colors" />
                       </div>
-                      <input
-                        type={showConfirmPassword ? "text" : "password"}
-                        {...registerForm.register("confirmPassword")}
-                        data-testid="input-register-confirm"
-                        className="w-full pl-12 pr-12 py-4 bg-white/5 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder-transparent focus:outline-none focus:border-white/40 focus:bg-white/10 transition-all duration-300 peer"
-                        placeholder="••••••••"
-                      />
-                      <label className="absolute left-12 top-4 text-white/60 transition-all duration-300 pointer-events-none peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:-top-2 peer-focus:left-4 peer-focus:text-xs peer-focus:text-white/80 peer-focus:bg-primary/20 peer-focus:px-2 peer-focus:rounded-md">
-                        Confirm Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute inset-y-0 right-0 pr-4 flex items-center"
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
-                        ) : (
-                          <Eye className="h-5 w-5 text-white/40 hover:text-white/70 transition-colors" />
-                        )}
-                      </button>
-                      {registerForm.formState.errors.confirmPassword && (
-                        <div className="absolute -bottom-6 left-0 text-red-300 text-sm animate-in slide-in-from-left-2">
-                          {registerForm.formState.errors.confirmPassword.message}
-                        </div>
-                      )}
                     </div>
 
+                    {/* Name Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <User className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Full Name</label>
+                            <input
+                              type="text"
+                              {...registerForm.register("displayName")}
+                              data-testid="input-register-name"
+                              className="w-full bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                              placeholder="Enter your full name"
+                            />
+                          </div>
+                        </div>
+                        {registerForm.formState.errors.displayName && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {registerForm.formState.errors.displayName.message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Password Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <Lock className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Create Password</label>
+                            <div className="flex items-center">
+                              <input
+                                type={showPassword ? "text" : "password"}
+                                {...registerForm.register("password")}
+                                data-testid="input-register-password"
+                                className="flex-1 bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                                placeholder="Choose a secure password"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="ml-3 p-2 hover:bg-white/10 rounded-xl transition-colors"
+                              >
+                                {showPassword ? (
+                                  <EyeOff className="h-5 w-5 text-white/60 hover:text-white" />
+                                ) : (
+                                  <Eye className="h-5 w-5 text-white/60 hover:text-white" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        {registerForm.formState.errors.password && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {registerForm.formState.errors.password.message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Confirm Password Card */}
+                    <div className="group">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 border border-white/20 shadow-xl transition-all duration-300 hover:bg-white/15 hover:scale-[1.02] hover:shadow-2xl">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                            <CheckCircle2 className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <label className="block text-white/80 text-sm font-medium mb-2">Confirm Password</label>
+                            <div className="flex items-center">
+                              <input
+                                type={showConfirmPassword ? "text" : "password"}
+                                {...registerForm.register("confirmPassword")}
+                                data-testid="input-register-confirm"
+                                className="flex-1 bg-transparent text-white text-lg placeholder-white/40 focus:outline-none"
+                                placeholder="Confirm your password"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="ml-3 p-2 hover:bg-white/10 rounded-xl transition-colors"
+                              >
+                                {showConfirmPassword ? (
+                                  <EyeOff className="h-5 w-5 text-white/60 hover:text-white" />
+                                ) : (
+                                  <Eye className="h-5 w-5 text-white/60 hover:text-white" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        {registerForm.formState.errors.confirmPassword && (
+                          <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
+                            {registerForm.formState.errors.confirmPassword.message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
                     <div className="pt-4">
                       <button
                         type="submit"
                         disabled={registerMutation.isPending}
                         data-testid="button-register"
-                        className="w-full bg-gradient-to-r from-white to-white/90 text-primary font-bold py-4 px-6 rounded-2xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group"
+                        className="w-full bg-white text-primary font-bold py-6 px-8 rounded-3xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
                       >
+                        <div className="absolute inset-0 bg-gradient-to-r from-white to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         {registerMutation.isPending ? (
-                          <div className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mr-2"></div>
-                            Creating account...
+                          <div className="flex items-center justify-center relative z-10">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
+                            <span className="text-xl">Creating your account...</span>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-center">
-                            <Sparkles className="h-5 w-5 mr-2 group-hover:rotate-12 transition-transform" />
-                            Create Account
+                          <div className="flex items-center justify-center relative z-10">
+                            <span className="text-xl mr-3">Start Your Journey</span>
+                            <Sparkles className="h-6 w-6 group-hover:rotate-12 transition-transform" />
                           </div>
                         )}
                       </button>
@@ -361,8 +396,12 @@ export default function AuthPage() {
       {/* Right side - Hero */}
       <div className="flex-1 flex items-center justify-center p-8 relative z-10">
         <div className="text-center text-white max-w-2xl">
-          <div className="w-32 h-32 bg-white/10 backdrop-blur-xl rounded-full flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-2xl">
-            <Cross className="w-16 h-16 text-white drop-shadow-xl" />
+          <div className="w-32 h-32 bg-white/10 backdrop-blur-xl rounded-3xl flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-2xl">
+            <img 
+              src={appIcon} 
+              alt="WAYMARK App Icon" 
+              className="w-20 h-20 object-contain drop-shadow-2xl"
+            />
           </div>
           <h2 className="text-5xl font-bold mb-8 drop-shadow-2xl">Join Your Faith Community</h2>
           <p className="text-2xl mb-12 text-white/90 leading-relaxed drop-shadow-lg font-light">
