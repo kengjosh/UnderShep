@@ -12,7 +12,7 @@ import SimplifiedTracking from "@/components/simplified-tracking";
 import CommanderStats from "@/components/commander-stats";
 import NotificationSettings from "@/components/notification-settings";
 import { apiRequest } from "@/lib/queryClient";
-import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX } from "lucide-react";
+import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, ChevronDown, ChevronUp } from "lucide-react";
 
 export default function Dashboard() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [showAllMembers, setShowAllMembers] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
@@ -368,24 +369,49 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {communityMembers && communityMembers.length > 0 ? (
-                    communityMembers.map((member, index) => (
-                      <div key={member.id} className="p-4 rounded-xl border transition-all duration-300 hover:shadow-md bg-gradient-to-br from-muted/30 to-muted/10 border-border/30 hover:bg-muted/40">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted text-muted-foreground font-bold text-sm">
-                            {member.displayName.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <h3 className="font-semibold">
-                              {member.displayName}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                              {member.role}
-                            </p>
+                  {communityMembers && Array.isArray(communityMembers) && communityMembers.length > 0 ? (
+                    <>
+                      {(showAllMembers ? communityMembers : communityMembers.slice(0, 5)).map((member: any, index: number) => (
+                        <div key={member.id} className="p-4 rounded-xl border transition-all duration-300 hover:shadow-md bg-gradient-to-br from-muted/30 to-muted/10 border-border/30 hover:bg-muted/40">
+                          <div className="flex items-center space-x-3">
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted text-muted-foreground font-bold text-sm">
+                              {member.displayName.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <h3 className="font-semibold">
+                                {member.displayName}
+                              </h3>
+                              <p className="text-sm text-muted-foreground">
+                                {member.role}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))
+                      ))}
+                      {communityMembers.length > 5 && (
+                        <div className="flex justify-center pt-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowAllMembers(!showAllMembers)}
+                            className="flex items-center gap-2"
+                            data-testid="toggle-members"
+                          >
+                            {showAllMembers ? (
+                              <>
+                                <ChevronUp className="w-4 h-4" />
+                                Show Less
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown className="w-4 h-4" />
+                                Show {communityMembers.length - 5} More
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div className="p-8 text-center text-muted-foreground">
                       <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />

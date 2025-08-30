@@ -225,15 +225,28 @@ export default function Tracking() {
                       
                       {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {Object.entries(disciplineTargets).map(([discipline, target]: [string, any]) => {
+                          {Object.entries(disciplineTargets).filter(([key, value]) => 
+                            key !== 'id' && key !== 'userId' && key !== 'communityId' && 
+                            key !== 'createdAt' && key !== 'updatedAt' && value
+                          ).map(([discipline, target]: [string, any]) => {
                             const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
+                            let parsedTarget = target;
+                            try {
+                              parsedTarget = JSON.parse(target as string);
+                              if (typeof parsedTarget === 'object' && parsedTarget.target) {
+                                parsedTarget = parsedTarget.target;
+                              }
+                            } catch (e) {
+                              // Use as is if not JSON
+                            }
+                            
                             return (
                               <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
                                 <div className="flex items-center gap-2">
                                   <span>{disciplineInfo?.icon}</span>
                                   <span className="text-sm">{disciplineInfo?.label}</span>
                                 </div>
-                                <Badge variant="secondary">{target.target} {target.unit}</Badge>
+                                <Badge variant="secondary">{String(parsedTarget)}</Badge>
                               </div>
                             );
                           })}
