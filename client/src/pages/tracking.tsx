@@ -161,11 +161,11 @@ export default function Tracking() {
           ) : (
             <>
               {/* Quick Daily Check-in */}
-              {canEdit && isCurrentMonth && (
+              {isCurrentMonth && (
                 <div>
                   <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                     <CheckCircle className="h-5 w-5" />
-                    Quick Daily Check-in
+                    {canEdit ? 'Quick Daily Check-in' : `${selectedUser?.displayName}'s Daily Check-in`}
                   </h2>
                   <DisciplineCarousel
                     mode="checkin"
@@ -197,21 +197,21 @@ export default function Tracking() {
                 />
               </div>
 
-              {/* Update Monthly Plan */}
-              {canEdit && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Target className="h-5 w-5" />
-                      Update Monthly Plan
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {/* Monthly Targets */}
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="text-sm font-medium">Monthly Targets</h4>
+              {/* Monthly Plan */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="h-5 w-5" />
+                    {canEdit ? 'Update Monthly Plan' : `${selectedUser?.displayName}'s Monthly Plan`}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {/* Monthly Targets */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-medium">Monthly Targets</h4>
+                        {canEdit && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -220,45 +220,49 @@ export default function Tracking() {
                           >
                             Update Targets
                           </Button>
-                        </div>
-                        
-                        {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {Object.entries(disciplineTargets).map(([discipline, target]: [string, any]) => {
-                              const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
-                              return (
-                                <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
-                                  <div className="flex items-center gap-2">
-                                    <span>{disciplineInfo?.icon}</span>
-                                    <span className="text-sm">{disciplineInfo?.label}</span>
-                                  </div>
-                                  <Badge variant="secondary">{target.target} {target.unit}</Badge>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">No monthly targets set yet.</p>
                         )}
                       </div>
+                      
+                      {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {Object.entries(disciplineTargets).map(([discipline, target]: [string, any]) => {
+                            const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
+                            return (
+                              <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                                <div className="flex items-center gap-2">
+                                  <span>{disciplineInfo?.icon}</span>
+                                  <span className="text-sm">{disciplineInfo?.label}</span>
+                                </div>
+                                <Badge variant="secondary">{target.target} {target.unit}</Badge>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          {canEdit ? 'No monthly targets set yet.' : 'No monthly targets set.'}
+                        </p>
+                      )}
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+                  </div>
+                </CardContent>
+              </Card>
             </>
           )}
 
         </div>
       </main>
 
-      {/* Monthly Targets Modal */}
-      <MonthlyTargetsModal
-        isOpen={showTargetsModal}
-        onClose={() => setShowTargetsModal(false)}
-        userId={selectedUserId || user?.id || ""}
-        month={selectedMonth}
-        year={selectedYear}
-      />
+      {/* Monthly Targets Modal - Only show when can edit */}
+      {canEdit && (
+        <MonthlyTargetsModal
+          isOpen={showTargetsModal}
+          onClose={() => setShowTargetsModal(false)}
+          userId={selectedUserId || user?.id || ""}
+          month={selectedMonth}
+          year={selectedYear}
+        />
+      )}
     </div>
   );
 }
