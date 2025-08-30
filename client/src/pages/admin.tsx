@@ -1,6 +1,5 @@
 import Header from "@/components/header";
 import MemberManagement from "@/components/member-management";
-import TransitionGuide from "@/components/transition-guide";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +13,7 @@ export default function Admin() {
       
       <main className="flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-card border-b border-border px-6 py-4">
+        <header className="bg-card border-b border-border px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-semibold">Administration</h2>
@@ -29,7 +28,7 @@ export default function Admin() {
         </header>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-6">
+        <div className="flex-1 overflow-auto p-4 sm:p-6">
           <Tabs defaultValue="overview" className="w-full">
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -40,9 +39,6 @@ export default function Admin() {
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
-              {/* Transition Guide */}
-              <TransitionGuide />
-              
               {/* Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <Card>

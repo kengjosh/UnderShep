@@ -7,6 +7,7 @@ import { AuthProvider } from "./hooks/use-auth";
 import { ProtectedRoute } from "./lib/protected-route";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
+import CommunityAccess from "@/pages/community-access";
 import Dashboard from "@/pages/dashboard";
 import Tracking from "@/pages/tracking";
 import Questions from "@/pages/questions";
@@ -26,6 +27,7 @@ function Router() {
       <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/admin" component={Admin} />
       <Route path="/auth" component={AuthPage} />
+      <Route path="/community-access" component={CommunityAccess} />
       <Route component={NotFound} />
     </Switch>
   );

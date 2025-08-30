@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIsMobile } from "@/hooks/use-mobile";
-import Sidebar from "@/components/sidebar";
-import MobileNav from "@/components/mobile-nav";
+import Header from "@/components/header";
 import MonthlyGrid from "@/components/monthly-grid";
 import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,15 +12,14 @@ export default function Tracking() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const isMobile = useIsMobile();
 
   // Get current user data
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<any>({
     queryKey: ["/api/user"],
   });
 
   // Get community members
-  const { data: communityMembers } = useQuery({
+  const { data: communityMembers } = useQuery<any[]>({
     queryKey: ["/api/communities/default/members"],
   });
 
@@ -66,14 +63,9 @@ export default function Tracking() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-background">
-      {/* Mobile Navigation */}
-      {isMobile && <MobileNav />}
-      
-      {/* Desktop Sidebar */}
-      {!isMobile && <Sidebar />}
-      
-      <main className="flex-1 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
@@ -93,7 +85,7 @@ export default function Tracking() {
                       <SelectItem key={member.id} value={member.id}>
                         {member.displayName} {member.id === user?.id && "(You)"}
                       </SelectItem>
-                    ))}
+                    )) || []}
                   </SelectContent>
                 </Select>
               </div>
@@ -136,7 +128,7 @@ export default function Tracking() {
             year={selectedYear}
             onCellClick={onCellClick}
             canEdit={canEdit}
-            selectedUserId={selectedUserId !== user?.id ? selectedUserId : undefined}
+            selectedUserId={selectedUserId !== user?.id ? selectedUserId || undefined : undefined}
           />
 
           {/* Monthly Summary */}

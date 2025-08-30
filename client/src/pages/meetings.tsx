@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIsMobile } from "@/hooks/use-mobile";
-import Sidebar from "@/components/sidebar";
-import MobileNav from "@/components/mobile-nav";
+import Header from "@/components/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,10 +9,9 @@ import { CalendarDays, Clock, MapPin, Video } from "lucide-react";
 
 export default function Meetings() {
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const isMobile = useIsMobile();
 
   // Get user's meetings
-  const { data: meetings, isLoading } = useQuery({
+  const { data: meetings, isLoading } = useQuery<any[]>({
     queryKey: ["/api/meetings"],
   });
 
@@ -43,14 +40,9 @@ export default function Meetings() {
   const pastMeetings = meetings?.filter((meeting: any) => !isUpcoming(meeting.startsAt)) || [];
 
   return (
-    <div className="min-h-screen flex bg-background">
-      {/* Mobile Navigation */}
-      {isMobile && <MobileNav />}
-      
-      {/* Desktop Sidebar */}
-      {!isMobile && <Sidebar />}
-      
-      <main className="flex-1 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
