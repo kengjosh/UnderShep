@@ -26,6 +26,16 @@ export default function Admin() {
     queryKey: ["/api/communities/info"],
   });
 
+  // Get community members
+  const { data: communityMembers } = useQuery({
+    queryKey: ["/api/communities/default/members"]
+  });
+
+  // Get questions
+  const { data: questions } = useQuery({
+    queryKey: ["/api/questions"]
+  });
+
   // Update community mutation
   const updateCommunityMutation = useMutation({
     mutationFn: async (data: { name: string; description: string }) => {
@@ -115,7 +125,7 @@ export default function Admin() {
                       <Users className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Total Members</p>
-                        <p className="text-2xl font-bold">0</p>
+                        <p className="text-2xl font-bold">{communityMembers?.length || 0}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -127,7 +137,7 @@ export default function Admin() {
                       <Shield className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Active Commanders</p>
-                        <p className="text-2xl font-bold">0</p>
+                        <p className="text-2xl font-bold">{communityMembers?.filter((m: any) => m.role === 'Commander').length || 0}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -151,7 +161,7 @@ export default function Admin() {
                       <Settings className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Open Questions</p>
-                        <p className="text-2xl font-bold">0</p>
+                        <p className="text-2xl font-bold">{questions?.filter((q: any) => q.status === 'Open').length || 0}</p>
                       </div>
                     </div>
                   </CardContent>

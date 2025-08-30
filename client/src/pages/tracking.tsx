@@ -23,6 +23,12 @@ export default function Tracking() {
     queryKey: ["/api/communities/default/members"],
   });
 
+  // Get user discipline targets
+  const { data: disciplineTargets } = useQuery({
+    queryKey: ["/api/users", selectedUserId, "discipline-targets"],
+    enabled: !!selectedUserId
+  });
+
   // Set default selected user to current user when user data loads
   React.useEffect(() => {
     if (user && !selectedUserId) {
@@ -124,6 +130,44 @@ export default function Tracking() {
 
         {/* Content */}
         <div className="flex-1 overflow-auto p-6 space-y-6">
+          
+          {/* User Discipline Targets */}
+          {disciplineTargets && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  {canEdit ? 'My Discipline Targets' : `${selectedUser?.displayName}'s Discipline Targets`}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(disciplineTargets).filter(([key, value]) => 
+                    key !== 'id' && key !== 'userId' && key !== 'communityId' && 
+                    key !== 'createdAt' && key !== 'updatedAt' && value
+                  ).map(([discipline, target]) => {
+                    const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                    let parsedTarget = target;
+                    try {
+                      parsedTarget = JSON.parse(target as string);
+                      if (typeof parsedTarget === 'object' && parsedTarget.target) {
+                        parsedTarget = parsedTarget.target;
+                      }
+                    } catch (e) {
+                      // Use as is if not JSON
+                    }
+                    
+                    return (
+                      <div key={discipline} className="p-3 bg-muted rounded-lg">
+                        <div className="font-medium text-sm text-primary mb-1">{displayName}</div>
+                        <div className="text-lg font-semibold">{String(parsedTarget)}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Monthly Tracking Grid */}
           <MonthlyGrid 
             month={selectedMonth}

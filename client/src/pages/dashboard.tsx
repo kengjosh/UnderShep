@@ -42,6 +42,12 @@ export default function Dashboard() {
     queryKey: ["/api/meetings"]
   });
 
+  // Get user discipline targets
+  const { data: disciplineTargets } = useQuery({
+    queryKey: ["/api/users", selectedUserId, "discipline-targets"],
+    enabled: !!selectedUserId
+  });
+
   // Set default selected user to current user
   useEffect(() => {
     if (user && !selectedUserId) {
@@ -157,6 +163,44 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-7xl mx-auto p-6 space-y-6">
             
+            {/* User Discipline Targets */}
+            {disciplineTargets && (
+              <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center text-xl font-bold">
+                    <TrendingUp className="w-6 h-6 mr-3 text-primary" />
+                    {canEdit ? 'My Discipline Targets' : `${selectedUser?.displayName}'s Discipline Targets`}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {Object.entries(disciplineTargets).filter(([key, value]) => 
+                      key !== 'id' && key !== 'userId' && key !== 'communityId' && 
+                      key !== 'createdAt' && key !== 'updatedAt' && value
+                    ).map(([discipline, target]) => {
+                      const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                      let parsedTarget = target;
+                      try {
+                        parsedTarget = JSON.parse(target as string);
+                        if (typeof parsedTarget === 'object' && parsedTarget.target) {
+                          parsedTarget = parsedTarget.target;
+                        }
+                      } catch (e) {
+                        // Use as is if not JSON
+                      }
+                      
+                      return (
+                        <div key={discipline} className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50">
+                          <div className="font-semibold text-sm text-primary mb-1">{displayName}</div>
+                          <div className="text-lg font-bold">{String(parsedTarget)}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Monthly Grid */}
             <MonthlyGrid 
               month={selectedMonth}
