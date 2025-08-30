@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
-import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756597687791.jpeg";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Sidebar() {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756597687791.jpeg";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings } from "lucide-react";
 
 export default function AppHeader() {

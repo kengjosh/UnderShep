@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756597687791.jpeg";
 
 export default function MobileNav() {
   const { user, logoutMutation } = useAuth();
