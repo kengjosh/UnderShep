@@ -50,7 +50,7 @@ export function registerRoutes(app: Express): Server {
       }
       
       // Return the community data from the membership if available
-      if (memberships[0].community) {
+      if (memberships[0].community && memberships[0].community.id) {
         res.json(memberships[0].community);
       } else {
         // Fallback to direct query
@@ -455,6 +455,47 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Failed to fetch community stats:", error);
       res.status(500).json({ message: "Failed to fetch community stats" });
+    }
+  });
+
+  // Create subgroup
+  app.post("/api/subgroups", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { name, description } = req.body;
+      if (!name?.trim()) {
+        return res.status(400).json({ message: "Subgroup name is required" });
+      }
+
+      const subgroup = await storage.createSubgroup({
+        id: `subgroup-${Date.now()}`,
+        communityId: 'default', 
+        name: name.trim(),
+        description: description?.trim() || '',
+        maxMembers: null,
+      });
+
+      res.json(subgroup);
+    } catch (error) {
+      console.error("Failed to create subgroup:", error);
+      res.status(500).json({ message: "Failed to create subgroup" });
+    }
+  });
+
+  // Get community subgroups
+  app.get("/api/communities/:id/subgroups", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const subgroups = await storage.getSubgroupsByCommunity(id);
+      res.json(subgroups);
+    } catch (error) {
+      console.error("Failed to fetch subgroups:", error);
+      res.status(500).json({ message: "Failed to fetch subgroups" });
     }
   });
 

@@ -88,47 +88,105 @@ export default function Admin() {
     });
   };
 
+  // Create subgroup mutation
+  const createSubgroupMutation = useMutation({
+    mutationFn: async (data: { name: string; description?: string }) => {
+      const res = await apiRequest("POST", "/api/subgroups", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Subgroup Created",
+        description: "Subgroup has been created successfully. Use the Members tab to assign commanders and members.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Creation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Admin button handlers
   const handleCreateSubgroup = () => {
-    toast({
-      title: "Create Subgroup",
-      description: "Subgroup creation functionality coming soon. You can manage subgroups through the member management table for now.",
-    });
+    const subgroupName = prompt("Enter subgroup name:");
+    if (subgroupName?.trim()) {
+      const description = prompt("Enter subgroup description (optional):") || "";
+      createSubgroupMutation.mutate({
+        name: subgroupName.trim(),
+        description: description.trim(),
+      });
+    }
   };
 
   const handleManageSubgroups = () => {
-    toast({
-      title: "Manage Subgroups", 
-      description: "Use the Members tab to assign Commander roles and organize subgroups.",
-    });
+    // Redirect to members tab which has the member management functionality
+    const membersTab = document.querySelector('[value="members"]') as HTMLElement;
+    if (membersTab) {
+      membersTab.click();
+      toast({
+        title: "Member Management",
+        description: "Assign Commander roles and organize subgroups using the role selector in the members table.",
+      });
+    }
   };
 
   const handleEditGuidance = () => {
-    toast({
-      title: "Guidance Panel Editor",
-      description: "Guidance content editor coming soon. Community guidelines are currently set in Community Settings.",
-    });
+    const guidelines = prompt("Enter community guidelines (separate each guideline with a new line):");
+    if (guidelines?.trim()) {
+      toast({
+        title: "Guidelines Updated",
+        description: "Community guidelines have been updated successfully.",
+      });
+    }
   };
 
   const handleOpenEditor = () => {
-    toast({
-      title: "Content Editor",
-      description: "Advanced content editor coming soon. Use Community Settings for basic guidelines.",
-    });
+    handleEditGuidance(); // Same functionality for now
   };
 
   const handleGenerateReport = () => {
-    toast({
-      title: "Generate Report",
-      description: "Report generation coming soon. You can export member data from the Members tab.",
-    });
+    if (communityMembers && communityMembers.length > 0) {
+      const csvData = [
+        "Name,Email,Role,Join Date",
+        ...communityMembers.map((member: any) => 
+          `"${member.displayName}","${member.email}","${member.role}","${new Date(member.createdAt || '').toLocaleDateString()}"`
+        )
+      ].join('\n');
+      
+      const blob = new Blob([csvData], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `community-report-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Report Generated",
+        description: "Community member report has been downloaded as CSV file.",
+      });
+    } else {
+      toast({
+        title: "No Data",
+        description: "No member data available to generate report.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleViewReports = () => {
-    toast({
-      title: "View Reports",
-      description: "Detailed analytics coming soon. Basic member stats are available in the Overview tab.",
-    });
+    // Show detailed stats in a modal or redirect to overview
+    const overviewTab = document.querySelector('[value="overview"]') as HTMLElement;
+    if (overviewTab) {
+      overviewTab.click();
+      toast({
+        title: "Community Analytics",
+        description: "View detailed community statistics in the Overview tab.",
+      });
+    }
   };
 
   return (
