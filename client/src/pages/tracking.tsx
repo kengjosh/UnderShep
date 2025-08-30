@@ -61,6 +61,10 @@ export default function Tracking() {
   // Get selected user info
   const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
   const canEdit = selectedUserId === user?.id;
+  
+  // Get current date info
+  const today = new Date();
+  const isCurrentMonth = selectedMonth === today.getMonth() + 1 && selectedYear === today.getFullYear();
 
 
   const months = [
