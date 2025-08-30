@@ -154,32 +154,32 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
       </CardHeader>
       
-      <CardContent className="p-0">
+      <CardContent className="p-4">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
+          <table className="w-full">
             <thead>
-              <tr className="bg-muted/50">
-                <th className="text-left p-3 font-semibold min-w-[160px] border-r border-border sticky left-0 bg-muted/50">Discipline</th>
+              <tr className="border-b">
+                <th className="text-left p-2 font-medium min-w-[140px]">Discipline</th>
                 {days.map((day) => (
-                  <th key={day} className="text-center p-2 font-medium w-10 min-w-[40px] border-r border-border last:border-r-0">
+                  <th key={day} className="text-center p-1 font-medium w-10">
                     {day}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {disciplines.map((discipline, index) => (
-                <tr key={discipline.key} className={`border-b border-border hover:bg-muted/30 ${index % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}>
-                  <td className="p-3 font-medium border-r border-border sticky left-0 bg-inherit">{discipline.label}</td>
+              {disciplines.map((discipline) => (
+                <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
+                  <td className="p-2 font-medium text-sm">{discipline.label}</td>
                   {days.map((day) => {
                     const status = getDayStatus(discipline.key, day);
                     const statusClass = statusClasses[status as keyof typeof statusClasses];
                     const statusLabel = statusLabels[status as keyof typeof statusLabels];
                     
                     return (
-                      <td key={day} className="p-1 text-center border-r border-border last:border-r-0">
+                      <td key={day} className="text-center p-1">
                         <div
-                          className={`grid-cell mx-auto rounded border-2 ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:scale-105'} ${statusClass} transition-all duration-200`}
+                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
                           onClick={() => handleCellClick(discipline.key, day)}
                           data-testid={`cell-${discipline.key}-${day}`}
                           title={`${discipline.label} - Day ${day}: ${status}`}
