@@ -61,9 +61,9 @@ export default function Header() {
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full sticky top-0 z-50">
       {/* Main Header */}
-      <header className="bg-white dark:bg-card border-b border-border px-2 sm:px-4 py-3">
+      <header className="bg-white dark:bg-card border-b border-border px-2 sm:px-4 py-3 backdrop-blur-sm bg-white/95 dark:bg-card/95">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Left - Mobile Menu */}
           <div className="flex items-center">

@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/IMG_7728_1756550323597.png";
 
 export default function CommunityAccess() {
   const { user } = useAuth();
@@ -195,8 +195,8 @@ export default function CommunityAccess() {
         )}
 
         <div className="text-center mb-16">
-          <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30 shadow-xl mb-8">
-            <Church className="w-10 h-10 text-blue-600" />
+          <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30 shadow-xl mb-8 overflow-hidden">
+            <img src={logoImage} alt="WAYMARK Logo" className="w-16 h-16 object-cover rounded-full" />
             <div className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-pulse">
               <Star className="w-4 h-4 text-white" />
             </div>
