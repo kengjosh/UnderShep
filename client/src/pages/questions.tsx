@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useIsMobile } from "@/hooks/use-mobile";
+import Header from "@/components/header";
 import Sidebar from "@/components/sidebar";
 import MobileNav from "@/components/mobile-nav";
 import QuestionModal from "@/components/question-modal";
@@ -64,14 +65,16 @@ export default function Questions() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
-      {/* Mobile Navigation */}
-      {isMobile && <MobileNav />}
-      
-      {/* Desktop Sidebar */}
-      {!isMobile && <Sidebar />}
-      
-      <main className="flex-1 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex">
+        {/* Mobile Navigation */}
+        {isMobile && <MobileNav />}
+        
+        {/* Desktop Sidebar */}
+        {!isMobile && <Sidebar />}
+        
+        <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
@@ -243,11 +246,12 @@ export default function Questions() {
           </Tabs>
         </div>
       </main>
-
+        
       <QuestionModal 
         isOpen={questionModalOpen}
         onClose={() => setQuestionModalOpen(false)}
       />
+      </div>
     </div>
   );
 }

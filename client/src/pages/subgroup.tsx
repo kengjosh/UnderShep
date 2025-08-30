@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useIsMobile } from "@/hooks/use-mobile";
+import Header from "@/components/header";
 import Sidebar from "@/components/sidebar";
 import MobileNav from "@/components/mobile-nav";
 import { Users } from "lucide-react";
@@ -18,14 +19,16 @@ export default function Subgroup() {
   });
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-background to-muted/20">
-      {/* Mobile Navigation */}
-      {isMobile && <MobileNav />}
-      
-      {/* Desktop Sidebar */}
-      {!isMobile && <Sidebar />}
-      
-      <main className="flex-1 overflow-y-auto">
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted/20">
+      <Header />
+      <div className="flex">
+        {/* Mobile Navigation */}
+        {isMobile && <MobileNav />}
+        
+        {/* Desktop Sidebar */}
+        {!isMobile && <Sidebar />}
+        
+        <main className="flex-1 overflow-y-auto">
         <div className="max-w-7xl mx-auto p-8 space-y-8">
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -59,7 +62,8 @@ export default function Subgroup() {
             </CardContent>
           </Card>
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

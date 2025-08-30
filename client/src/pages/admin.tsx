@@ -115,7 +115,7 @@ export default function Admin() {
                       <Users className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Total Members</p>
-                        <p className="text-2xl font-bold">24</p>
+                        <p className="text-2xl font-bold">0</p>
                       </div>
                     </div>
                   </CardContent>
@@ -127,7 +127,7 @@ export default function Admin() {
                       <Shield className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Active Commanders</p>
-                        <p className="text-2xl font-bold">4</p>
+                        <p className="text-2xl font-bold">0</p>
                       </div>
                     </div>
                   </CardContent>
@@ -139,7 +139,7 @@ export default function Admin() {
                       <BarChart3 className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Avg. Completion</p>
-                        <p className="text-2xl font-bold">78%</p>
+                        <p className="text-2xl font-bold">0%</p>
                       </div>
                     </div>
                   </CardContent>
@@ -151,7 +151,7 @@ export default function Admin() {
                       <Settings className="h-8 w-8 text-primary" />
                       <div className="ml-4">
                         <p className="text-sm font-medium text-muted-foreground">Open Questions</p>
-                        <p className="text-2xl font-bold">12</p>
+                        <p className="text-2xl font-bold">0</p>
                       </div>
                     </div>
                   </CardContent>
@@ -164,42 +164,10 @@ export default function Admin() {
                   <CardTitle>Recent Activity</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    {[
-                      {
-                        action: "New member joined",
-                        user: "Sarah Johnson",
-                        time: "2 hours ago",
-                        type: "join"
-                      },
-                      {
-                        action: "Question answered",
-                        user: "Commander Mike",
-                        time: "4 hours ago",
-                        type: "question"
-                      },
-                      {
-                        action: "Meeting completed",
-                        user: "David Wilson & Commander Mike",
-                        time: "1 day ago",
-                        type: "meeting"
-                      }
-                    ].map((activity, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <div className={`w-2 h-2 rounded-full ${
-                            activity.type === 'join' ? 'bg-green-500' :
-                            activity.type === 'question' ? 'bg-blue-500' :
-                            'bg-purple-500'
-                          }`}></div>
-                          <div>
-                            <p className="font-medium">{activity.action}</p>
-                            <p className="text-sm text-muted-foreground">{activity.user}</p>
-                          </div>
-                        </div>
-                        <span className="text-sm text-muted-foreground">{activity.time}</span>
-                      </div>
-                    ))}
+                  <div className="p-8 text-center text-muted-foreground">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>No recent activity</p>
+                    <p className="text-sm mt-1">Community activity will appear here once members start using the platform</p>
                   </div>
                 </CardContent>
               </Card>

@@ -116,9 +116,9 @@ export default function Header() {
                       >
                         <item.icon className="w-5 h-5" />
                         <span className="font-medium">{item.name}</span>
-                        {item.name === "Questions" && (
+                        {item.name === "Questions" && totalNotifications > 0 && (
                           <span className="ml-auto bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
-                            3
+                            {totalNotifications}
                           </span>
                         )}
                       </button>
@@ -318,9 +318,9 @@ export default function Header() {
             >
               <item.icon className="w-4 h-4" />
               <span>{item.name}</span>
-              {item.name === "Questions" && (
+              {item.name === "Questions" && totalNotifications > 0 && (
                 <span className="bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
-                  3
+                  {totalNotifications}
                 </span>
               )}
             </button>
