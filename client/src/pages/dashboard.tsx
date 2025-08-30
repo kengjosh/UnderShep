@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useIsMobile } from "@/hooks/use-mobile";
-import Sidebar from "@/components/sidebar";
-import MobileNav from "@/components/mobile-nav";
+import Header from "@/components/header";
 import GuidancePanel from "@/components/guidance-panel";
 import MonthlyGrid from "@/components/monthly-grid";
 import QuestionModal from "@/components/question-modal";
@@ -19,7 +17,6 @@ export default function Dashboard() {
   const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const isMobile = useIsMobile();
 
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth() + 1;
@@ -102,46 +99,43 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-primary/5">
-      {/* Mobile Navigation */}
-      {isMobile && <MobileNav />}
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      <Header />
       
-      {/* Desktop Sidebar */}
-      {!isMobile && <Sidebar />}
-      
-      <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-sm border-b border-border/50 px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Dashboard</h2>
-              <p className="text-muted-foreground text-lg">
-                {new Date().toLocaleDateString('en-US', { 
-                  month: 'long', 
-                  year: 'numeric' 
-                })} - Track your spiritual disciplines
-              </p>
-              {/* User Selector */}
-              <div className="mt-4">
-                <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
-                  <SelectTrigger className="w-64">
-                    <SelectValue placeholder="Select member to view..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {communityMembers?.map((member: any) => (
-                      <SelectItem key={member.id} value={member.id}>
-                        {member.displayName} {member.id === user?.id && "(You)"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {!canEdit && (
-                  <p className="text-xs text-muted-foreground mt-1">Viewing {selectedUser?.displayName}'s progress (read-only)</p>
-                )}
+      <main className="flex flex-col overflow-hidden">
+        {/* Page Header */}
+        <div className="bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-sm border-b border-border/50 px-6 py-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Dashboard</h2>
+                <p className="text-muted-foreground text-lg">
+                  {new Date().toLocaleDateString('en-US', { 
+                    month: 'long', 
+                    year: 'numeric' 
+                  })} - Track your spiritual disciplines
+                </p>
+                {/* User Selector */}
+                <div className="mt-4">
+                  <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
+                    <SelectTrigger className="w-64">
+                      <SelectValue placeholder="Select member to view..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {communityMembers?.map((member: any) => (
+                        <SelectItem key={member.id} value={member.id}>
+                          {member.displayName} {member.id === user?.id && "(You)"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!canEdit && (
+                    <p className="text-xs text-muted-foreground mt-1">Viewing {selectedUser?.displayName}'s progress (read-only)</p>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex items-center space-x-6">
-              <div className="text-center p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border border-primary/20">
+              <div className="flex items-center space-x-6">
+                <div className="text-center p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border border-primary/20">
                 <div className="flex items-center justify-center mb-2">
                   <Target className="w-5 h-5 text-primary mr-2" />
                   <p className="text-sm font-medium">Current Streak</p>
@@ -161,12 +155,14 @@ export default function Dashboard() {
                 </p>
                 <p className="text-xs text-muted-foreground">% complete</p>
               </div>
+              </div>
             </div>
           </div>
-        </header>
+        </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-6 space-y-6">
+        <div className="flex-1 overflow-auto p-6">
+          <div className="max-w-7xl mx-auto space-y-6">
           {/* Guidance Panel */}
           <GuidancePanel />
 
@@ -478,6 +474,7 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+          </div>
         </div>
       </main>
 

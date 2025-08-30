@@ -133,7 +133,7 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values({
         email: insertUser.email,
-        passwordHash: insertUser.password, // Map password to passwordHash
+        passwordHash: insertUser.passwordHash,
         displayName: insertUser.displayName,
       })
       .returning();
