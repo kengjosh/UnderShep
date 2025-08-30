@@ -26,33 +26,45 @@ export default function Dashboard() {
   const currentYear = currentDate.getFullYear();
 
   // Get user's memberships
-  const { data: memberships } = useQuery({
+  const { data: memberships } = useQuery<any[]>({
     queryKey: ["/api/memberships"],
   });
 
   // Get user's questions
-  const { data: questions } = useQuery({
+  const { data: questions } = useQuery<any[]>({
     queryKey: ["/api/questions"],
   });
 
   // Get user's meetings
-  const { data: meetings } = useQuery({
+  const { data: meetings } = useQuery<any[]>({
     queryKey: ["/api/meetings"],
   });
 
   // Get user data with role information
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<any>({
     queryKey: ["/api/user"],
   });
 
   // Get community members
-  const { data: communityMembers } = useQuery({
+  const { data: communityMembers } = useQuery<any[]>({
     queryKey: ["/api/communities/default/members"],
   });
 
   // Get community info with lock status - using membership to find community
-  const { data: community } = useQuery({
+  const { data: community } = useQuery<any>({
     queryKey: ["/api/communities/info"],
+  });
+
+  // Get discipline targets for selected user
+  const { data: disciplineTargets } = useQuery<any>({
+    queryKey: ["/api/users", selectedUserId || user?.id, "discipline-targets"],
+    queryFn: async () => {
+      const userId = selectedUserId || user?.id;
+      if (!userId) return null;
+      const res = await apiRequest("GET", `/api/users/${userId}/discipline-targets`);
+      return await res.json();
+    },
+    enabled: !!(selectedUserId || user?.id),
   });
 
   // Set default selected user to current user when user data loads
@@ -171,27 +183,27 @@ export default function Dashboard() {
                 <div className="group text-center p-4 bg-gradient-to-br from-blue-500/10 to-blue-500/5 rounded-xl border border-blue-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
                   <BookOpen className="w-8 h-8 text-blue-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
                   <p className="font-semibold text-sm mb-1">Bible Reading</p>
-                  <p className="text-xs text-muted-foreground">3 Chapters</p>
+                  <p className="text-xs text-muted-foreground">{disciplineTargets?.bibleReading || "Not set"}</p>
                 </div>
                 <div className="group text-center p-4 bg-gradient-to-br from-purple-500/10 to-purple-500/5 rounded-xl border border-purple-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
                   <Moon className="w-8 h-8 text-purple-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
                   <p className="font-semibold text-sm mb-1">Fasting</p>
-                  <p className="text-xs text-muted-foreground">3 Per Week</p>
+                  <p className="text-xs text-muted-foreground">{disciplineTargets?.fasting || "Not set"}</p>
                 </div>
                 <div className="group text-center p-4 bg-gradient-to-br from-red-500/10 to-red-500/5 rounded-xl border border-red-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
                   <Heart className="w-8 h-8 text-red-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
                   <p className="font-semibold text-sm mb-1">Morning Intimacy</p>
-                  <p className="text-xs text-muted-foreground">45 mins</p>
+                  <p className="text-xs text-muted-foreground">{disciplineTargets?.morningIntimacy || "Not set"}</p>
                 </div>
                 <div className="group text-center p-4 bg-gradient-to-br from-yellow-500/10 to-yellow-500/5 rounded-xl border border-yellow-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
                   <Star className="w-8 h-8 text-yellow-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
                   <p className="font-semibold text-sm mb-1">Midnight Prayer</p>
-                  <p className="text-xs text-muted-foreground">60 mins</p>
+                  <p className="text-xs text-muted-foreground">{disciplineTargets?.midnightPrayer || "Not set"}</p>
                 </div>
                 <div className="group text-center p-4 bg-gradient-to-br from-green-500/10 to-green-500/5 rounded-xl border border-green-500/20 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
                   <Leaf className="w-8 h-8 text-green-600 mx-auto mb-3 group-hover:scale-110 transition-transform duration-200" />
                   <p className="font-semibold text-sm mb-1">Meditation</p>
-                  <p className="text-xs text-muted-foreground">15 mins</p>
+                  <p className="text-xs text-muted-foreground">{disciplineTargets?.meditation || "Not set"}</p>
                 </div>
               </div>
             </CardContent>
@@ -241,7 +253,7 @@ export default function Dashboard() {
             onCellClick={onCellClick}
             isLocked={community?.isProgressLocked || false}
             canEdit={canEdit && !community?.isProgressLocked}
-            selectedUserId={selectedUserId !== user?.id ? selectedUserId : undefined}
+            selectedUserId={selectedUserId !== user?.id ? selectedUserId || undefined : undefined}
           />
 
           {/* Quick Actions & Recent Activity */}

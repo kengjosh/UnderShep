@@ -78,6 +78,24 @@ export const disciplineTemplates = pgTable("discipline_templates", {
   order: integer("order").notNull(),
 });
 
+// User discipline targets table
+export const userDisciplineTargets = pgTable("user_discipline_targets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  communityId: varchar("community_id").notNull().references(() => communities.id),
+  bibleReading: text("bible_reading"),
+  fasting: text("fasting"),
+  morningIntimacy: text("morning_intimacy"),
+  midnightPrayer: text("midnight_prayer"),
+  meditation: text("meditation"),
+  monthlyRetreat: text("monthly_retreat"),
+  prayerWalk: text("prayer_walk"),
+  evangelism: text("evangelism"),
+  silenceHour: text("silence_hour"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Daily logs table
 export const dailyLogs = pgTable("daily_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -143,6 +161,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   memberMeetings: many(meetings, { relationName: "memberMeetings" }),
   commanderMeetings: many(meetings, { relationName: "commanderMeetings" }),
   dailyLogs: many(dailyLogs),
+  disciplineTargets: many(userDisciplineTargets),
   auditLogs: many(auditLogs),
 }));
 
@@ -283,6 +302,12 @@ export const insertMeetingSchema = createInsertSchema(meetings).omit({
   createdAt: true,
 });
 
+export const insertUserDisciplineTargetsSchema = createInsertSchema(userDisciplineTargets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -300,3 +325,5 @@ export type Question = typeof questions.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type Meeting = typeof meetings.$inferSelect;
 export type InsertMeeting = z.infer<typeof insertMeetingSchema>;
+export type UserDisciplineTarget = typeof userDisciplineTargets.$inferSelect;
+export type InsertUserDisciplineTarget = z.infer<typeof insertUserDisciplineTargetsSchema>;

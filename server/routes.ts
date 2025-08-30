@@ -287,6 +287,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get user discipline targets
+  app.get("/api/users/:userId/discipline-targets", requireAuth, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      // Only allow users to view their own targets or if they're an admin/commander
+      if (userId !== req.user!.id) {
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(membership.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+      }
+      
+      // Get user's first community for targets (assuming first community is default)
+      const memberships = await storage.getUserMemberships(userId);
+      const communityId = memberships?.[0]?.communityId || 'default';
+      
+      const targets = await storage.getUserDisciplineTargets(userId, communityId);
+      res.json(targets);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch discipline targets" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

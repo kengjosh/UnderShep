@@ -11,6 +11,7 @@ import {
   meetings,
   disciplineTemplates,
   guidancePanels,
+  userDisciplineTargets,
   auditLogs,
   type User,
   type InsertUser,
@@ -28,6 +29,8 @@ import {
   type InsertQuestion,
   type Meeting,
   type InsertMeeting,
+  type UserDisciplineTarget,
+  type InsertUserDisciplineTarget,
 } from "@shared/schema";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -70,6 +73,10 @@ export interface IStorage {
   // Daily log methods
   createOrUpdateDailyLog(dailyLog: InsertDailyLog): Promise<DailyLog>;
   getDailyLog(userId: string, communityId: string, month: number, year: number): Promise<DailyLog | undefined>;
+  
+  // User discipline targets methods
+  createOrUpdateUserDisciplineTargets(targets: InsertUserDisciplineTarget): Promise<UserDisciplineTarget>;
+  getUserDisciplineTargets(userId: string, communityId?: string): Promise<UserDisciplineTarget | undefined>;
   
   // Question methods
   createQuestion(question: InsertQuestion): Promise<Question>;
@@ -362,6 +369,41 @@ export class DatabaseStorage implements IStorage {
 
   async createAuditLog(log: any): Promise<void> {
     await db.insert(auditLogs).values(log);
+  }
+
+  async createOrUpdateUserDisciplineTargets(insertTargets: InsertUserDisciplineTarget): Promise<UserDisciplineTarget> {
+    const existing = await this.getUserDisciplineTargets(insertTargets.userId, insertTargets.communityId);
+
+    if (existing) {
+      const [updated] = await db
+        .update(userDisciplineTargets)
+        .set({
+          ...insertTargets,
+          updatedAt: new Date(),
+        })
+        .where(eq(userDisciplineTargets.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(userDisciplineTargets)
+        .values(insertTargets)
+        .returning();
+      return created;
+    }
+  }
+
+  async getUserDisciplineTargets(userId: string, communityId: string): Promise<UserDisciplineTarget | undefined> {
+    const [targets] = await db
+      .select()
+      .from(userDisciplineTargets)
+      .where(
+        and(
+          eq(userDisciplineTargets.userId, userId),
+          eq(userDisciplineTargets.communityId, communityId)
+        )
+      );
+    return targets || undefined;
   }
 }
 
