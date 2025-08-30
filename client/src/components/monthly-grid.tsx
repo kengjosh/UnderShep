@@ -42,7 +42,11 @@ const statusLabels = {
 export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true }: MonthlyGridProps) {
   // Get current user's daily log
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities/default/daily-log", { month, year }],
+    queryKey: ["/api/communities/default/daily-log", month, year],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}`);
+      return await res.json();
+    },
   });
 
   // Mutation to update daily log
@@ -126,7 +130,7 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
         
         {/* Status Legend */}
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="grid grid-cols-3 md:flex md:flex-wrap gap-2 text-xs">
           <div className="flex items-center space-x-1">
             <div className="w-3 h-3 rounded-full bg-green-500"></div>
             <span>Yes</span>
@@ -154,45 +158,47 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
       </CardHeader>
       
-      <CardContent className="p-4">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left p-2 font-medium min-w-[140px]">Discipline</th>
-                {days.map((day) => (
-                  <th key={day} className="text-center p-1 font-medium w-10">
-                    {day}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {disciplines.map((discipline) => (
-                <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
-                  <td className="p-2 font-medium text-sm">{discipline.label}</td>
-                  {days.map((day) => {
-                    const status = getDayStatus(discipline.key, day);
-                    const statusClass = statusClasses[status as keyof typeof statusClasses];
-                    const statusLabel = statusLabels[status as keyof typeof statusLabels];
-                    
-                    return (
-                      <td key={day} className="text-center p-1">
-                        <div
-                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
-                          onClick={() => handleCellClick(discipline.key, day)}
-                          data-testid={`cell-${discipline.key}-${day}`}
-                          title={`${discipline.label} - Day ${day}: ${status}`}
-                        >
-                          {statusLabel}
-                        </div>
-                      </td>
-                    );
-                  })}
+      <CardContent className="p-2 md:p-4">
+        <div className="overflow-x-auto -mx-2 md:mx-0">
+          <div className="min-w-fit">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b">
+                  <th className="text-left p-2 font-medium min-w-[120px] md:min-w-[140px] sticky left-0 bg-background">Discipline</th>
+                  {days.map((day) => (
+                    <th key={day} className="text-center p-1 font-medium w-10 md:w-12">
+                      <div className="text-xs md:text-sm">{day}</div>
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {disciplines.map((discipline) => (
+                  <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
+                    <td className="p-2 font-medium text-xs md:text-sm sticky left-0 bg-background">{discipline.label}</td>
+                    {days.map((day) => {
+                      const status = getDayStatus(discipline.key, day);
+                      const statusClass = statusClasses[status as keyof typeof statusClasses];
+                      const statusLabel = statusLabels[status as keyof typeof statusLabels];
+                      
+                      return (
+                        <td key={day} className="text-center p-1">
+                          <div
+                            className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
+                            onClick={() => handleCellClick(discipline.key, day)}
+                            data-testid={`cell-${discipline.key}-${day}`}
+                            title={`${discipline.label} - Day ${day}: ${status}`}
+                          >
+                            {statusLabel}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -148,9 +148,23 @@
   border-radius: 6px;
 }
 
+/* Mobile responsive grid cells */
+@media (max-width: 768px) {
+  .grid-cell {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    font-size: 14px;
+  }
+}
+
 .grid-cell:hover:not(.cursor-not-allowed) {
   transform: scale(1.05);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.grid-cell:active:not(.cursor-not-allowed) {
+  transform: scale(0.95);
 }
 
 /* Sidebar active state */

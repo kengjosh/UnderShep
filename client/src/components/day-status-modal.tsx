@@ -43,7 +43,7 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log", { month: currentMonth, year: currentYear }] 
+        queryKey: ["/api/communities/default/daily-log", currentMonth, currentYear] 
       });
       onClose();
     },
