@@ -18,9 +18,9 @@ export default function Dashboard() {
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth() + 1;
-  const currentYear = currentDate.getFullYear();
+  // Start with August 2025 where the imported data is
+  const [currentMonth, setCurrentMonth] = useState(8); // August
+  const [currentYear, setCurrentYear] = useState(2025);
 
   // Get user's memberships
   const { data: memberships } = useQuery<any[]>({
