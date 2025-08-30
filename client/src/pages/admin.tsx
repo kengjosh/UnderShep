@@ -229,11 +229,11 @@ export default function Admin() {
                       </div>
                       <div>
                         <Label className="text-sm font-medium">Total Members</Label>
-                        <p className="text-lg font-semibold">24</p>
+                        <p className="text-lg font-semibold">{stats?.totalMembers || 0}</p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium">Active Commanders</Label>
-                        <p className="text-lg font-semibold">4</p>
+                        <p className="text-lg font-semibold">{stats?.totalCommanders || 0}</p>
                       </div>
                     </div>
                   </div>

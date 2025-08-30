@@ -246,7 +246,6 @@ export default function Dashboard() {
             )}
 
             {/* User Daily Logs Summary */}
-            {console.log('Daily logs data:', dailyLogs)}
             {dailyLogs && dailyLogs.length > 0 && (
               <Card className="border-0 shadow-xl bg-gradient-to-br from-secondary/5 via-card to-accent/5 backdrop-blur-sm">
                 <CardHeader className="pb-3">
