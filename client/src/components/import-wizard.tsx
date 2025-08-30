@@ -34,7 +34,11 @@ export default function ImportWizard() {
     { key: "fasting", label: "Fasting", required: false, description: "Fasting discipline tracking data" },
     { key: "morningIntimacy", label: "Morning Intimacy", required: false, description: "Morning prayer/devotion tracking" },
     { key: "midnightPrayer", label: "Midnight Prayer", required: false, description: "Midnight prayer tracking data" },
-    { key: "meditation", label: "Meditation", required: false, description: "Meditation discipline tracking" }
+    { key: "meditation", label: "Meditation", required: false, description: "Meditation discipline tracking" },
+    { key: "monthlyRetreat", label: "1 Day Monthly Retreat", required: false, description: "Monthly retreat participation tracking" },
+    { key: "prayerWalk", label: "Prayer Walk", required: false, description: "Prayer walk discipline tracking" },
+    { key: "evangelism", label: "Evangelism", required: false, description: "Evangelism activity tracking" },
+    { key: "silenceHour", label: "1 Hr of Silence", required: false, description: "One hour of silence discipline tracking" }
   ];
 
   // Preview CSV data

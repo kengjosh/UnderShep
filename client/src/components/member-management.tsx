@@ -78,7 +78,7 @@ export default function MemberManagement() {
   const convertToCSV = (data: any[]) => {
     if (!data || data.length === 0) return "";
     
-    const headers = ["Display Name", "Email", "Role", "Bible Reading", "Fasting", "Morning Intimacy", "Midnight Prayer", "Meditation"];
+    const headers = ["Display Name", "Email", "Role", "Bible Reading", "Fasting", "Morning Intimacy", "Midnight Prayer", "Meditation", "Monthly Retreat", "Prayer Walk", "Evangelism", "1 Hr Silence"];
     const rows = data.map(row => [
       row.displayName || "",
       row.email || "",
@@ -87,7 +87,11 @@ export default function MemberManagement() {
       row.fasting || "",
       row.morningIntimacy || "",
       row.midnightPrayer || "",
-      row.meditation || ""
+      row.meditation || "",
+      row.monthlyRetreat || "",
+      row.prayerWalk || "",
+      row.evangelism || "",
+      row.silenceHour || ""
     ]);
     
     return [headers, ...rows].map(row => 

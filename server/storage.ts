@@ -468,6 +468,10 @@ export class DatabaseStorage implements IStorage {
         morningIntimacy: userDisciplineTargets.morningIntimacy,
         midnightPrayer: userDisciplineTargets.midnightPrayer,
         meditation: userDisciplineTargets.meditation,
+        monthlyRetreat: userDisciplineTargets.monthlyRetreat,
+        prayerWalk: userDisciplineTargets.prayerWalk,
+        evangelism: userDisciplineTargets.evangelism,
+        silenceHour: userDisciplineTargets.silenceHour,
       })
       .from(users)
       .leftJoin(memberships, eq(users.id, memberships.userId))
@@ -549,6 +553,18 @@ export class DatabaseStorage implements IStorage {
         }
         if (columnMapping.meditation && rowData[columnMapping.meditation]) {
           entries.meditation = this.parseCSVDisciplineData(rowData[columnMapping.meditation]);
+        }
+        if (columnMapping.monthlyRetreat && rowData[columnMapping.monthlyRetreat]) {
+          entries.monthlyRetreat = this.parseCSVDisciplineData(rowData[columnMapping.monthlyRetreat]);
+        }
+        if (columnMapping.prayerWalk && rowData[columnMapping.prayerWalk]) {
+          entries.prayerWalk = this.parseCSVDisciplineData(rowData[columnMapping.prayerWalk]);
+        }
+        if (columnMapping.evangelism && rowData[columnMapping.evangelism]) {
+          entries.evangelism = this.parseCSVDisciplineData(rowData[columnMapping.evangelism]);
+        }
+        if (columnMapping.silenceHour && rowData[columnMapping.silenceHour]) {
+          entries.silenceHour = this.parseCSVDisciplineData(rowData[columnMapping.silenceHour]);
         }
 
         // Create or update daily log
