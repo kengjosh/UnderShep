@@ -234,8 +234,28 @@ export class DatabaseStorage implements IStorage {
     return membership;
   }
 
-  async getUserMemberships(userId: string): Promise<Membership[]> {
-    return await db.select().from(memberships).where(eq(memberships.userId, userId));
+  async getUserMemberships(userId: string): Promise<any[]> {
+    const result = await db
+      .select({
+        id: memberships.id,
+        userId: memberships.userId,
+        communityId: memberships.communityId,
+        role: memberships.role,
+        subgroupId: memberships.subgroupId,
+        createdAt: memberships.createdAt,
+        community: {
+          id: communities.id,
+          name: communities.name,
+          description: communities.description,
+          isPrivate: communities.isPrivate,
+          isProgressLocked: communities.isProgressLocked,
+        }
+      })
+      .from(memberships)
+      .leftJoin(communities, eq(memberships.communityId, communities.id))
+      .where(eq(memberships.userId, userId));
+    
+    return result;
   }
 
   async getCommunityMemberships(communityId: string): Promise<Membership[]> {

@@ -32,7 +32,10 @@ export default function Admin() {
       return await res.json();
     },
     onSuccess: () => {
+      // Invalidate all relevant queries
       queryClient.invalidateQueries({ queryKey: ["/api/communities/info"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities"] });
       setIsEditingCommunity(false);
       toast({
         title: "Community Updated",
