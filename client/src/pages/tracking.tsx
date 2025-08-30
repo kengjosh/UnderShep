@@ -133,14 +133,16 @@ export default function Tracking() {
           
           {/* User Discipline Targets */}
           {disciplineTargets && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  {canEdit ? 'My Discipline Targets' : `${selectedUser?.displayName}'s Discipline Targets`}
+            <Card className="shadow-lg bg-gradient-to-br from-primary/5 via-card to-secondary/5">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center text-lg font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                  <TrendingUp className="w-5 h-5 mr-2 text-primary" />
+                  {canEdit ? 'My Discipline Targets & Expectations' : `${selectedUser?.displayName}'s Discipline Targets & Expectations`}
                 </CardTitle>
+                <p className="text-sm text-muted-foreground">Individual goals and expectations from your imported data</p>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
                   {Object.entries(disciplineTargets).filter(([key, value]) => 
                     key !== 'id' && key !== 'userId' && key !== 'communityId' && 
                     key !== 'createdAt' && key !== 'updatedAt' && value
@@ -157,9 +159,15 @@ export default function Tracking() {
                     }
                     
                     return (
-                      <div key={discipline} className="p-3 bg-muted rounded-lg">
-                        <div className="font-medium text-sm text-primary mb-1">{displayName}</div>
-                        <div className="text-lg font-semibold">{String(parsedTarget)}</div>
+                      <div key={discipline} className="group relative p-3 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02]">
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                        <div className="relative">
+                          <div className="font-medium text-xs uppercase tracking-wide text-primary/80 mb-1">{displayName}</div>
+                          <div className="text-lg font-bold text-foreground group-hover:text-primary transition-colors duration-200">{String(parsedTarget)}</div>
+                          <div className="mt-2 w-full h-0.5 bg-muted rounded-full overflow-hidden">
+                            <div className="h-full bg-gradient-to-r from-primary to-secondary rounded-full w-0 group-hover:w-full transition-all duration-500 delay-100"></div>
+                          </div>
+                        </div>
                       </div>
                     );
                   })}
