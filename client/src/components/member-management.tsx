@@ -24,8 +24,9 @@ export default function MemberManagement() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Get community members with roles
-  const { data: communityMembers, isLoading } = useQuery<any[]>({
+  const { data: communityMembers, isLoading, error } = useQuery<any[]>({
     queryKey: ["/api/communities/default/members"],
+    retry: 3,
   });
 
   // Update role mutation
@@ -108,16 +109,22 @@ export default function MemberManagement() {
     }
   };
 
-  // Check if user has admin permissions
-  const hasAdminAccess = user && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(user.role);
+  // Get user's role from membership data
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
+  });
+  
+  const userRole = memberships?.[0]?.role;
+  const hasAdminAccess = userRole && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(userRole);
 
   if (!hasAdminAccess) {
     return (
       <Card>
         <CardContent className="p-6 text-center">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Access Denied</h3>
+          <h3 className="text-lg font-semibold mb-2">Admin Access Required</h3>
           <p className="text-muted-foreground">You need administrator permissions to manage member roles.</p>
+          <p className="text-sm text-muted-foreground mt-2">Current role: {userRole || 'Unknown'}</p>
         </CardContent>
       </Card>
     );

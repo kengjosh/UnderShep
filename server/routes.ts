@@ -42,18 +42,23 @@ export function registerRoutes(app: Express): Server {
   // Get current user's community info
   app.get("/api/communities/info", requireAuth, async (req, res) => {
     try {
-      // Get user's first membership
+      // Get user's first membership with community data
       const memberships = await storage.getUserMemberships(req.user!.id);
       if (!memberships || memberships.length === 0) {
         return res.status(404).json({ message: "No community membership found" });
       }
       
-      const community = await storage.getCommunityById(memberships[0].communityId);
-      if (!community) {
-        return res.status(404).json({ message: "Community not found" });
+      // Return the community data from the membership
+      if (memberships[0].community) {
+        res.json(memberships[0].community);
+      } else {
+        // Fallback to direct query
+        const community = await storage.getCommunityById(memberships[0].communityId);
+        if (!community) {
+          return res.status(404).json({ message: "Community not found" });
+        }
+        res.json(community);
       }
-      
-      res.json(community);
     } catch (error) {
       console.error("Error fetching community info:", error);
       res.status(500).json({ message: "Failed to fetch community info" });
