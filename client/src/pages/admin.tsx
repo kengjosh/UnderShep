@@ -2,7 +2,7 @@ import { useState } from "react";
 import Header from "@/components/header";
 import MemberManagement from "@/components/member-management";
 import ImportWizard from "@/components/import-wizard";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save, Upload } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy } from "lucide-react";
 
 export default function Admin() {
   const [isEditingCommunity, setIsEditingCommunity] = useState(false);
@@ -109,7 +109,36 @@ export default function Admin() {
     },
   });
 
+  // State for invite codes
+  const [lastGeneratedCode, setLastGeneratedCode] = useState<any>(null);
+
+  // Generate invite code mutation
+  const generateInviteMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/communities/default/invite-codes", {});
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      setLastGeneratedCode(data);
+      toast({
+        title: "Invite Code Generated",
+        description: "New invite code has been generated successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Generation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Admin button handlers
+  const handleGenerateInviteCode = () => {
+    generateInviteMutation.mutate();
+  };
+
   const handleCreateSubgroup = () => {
     const subgroupName = prompt("Enter subgroup name:");
     if (subgroupName?.trim()) {
@@ -216,6 +245,7 @@ export default function Admin() {
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="community">Community Settings</TabsTrigger>
               <TabsTrigger value="members">Members</TabsTrigger>
+              <TabsTrigger value="invites">Invite Codes</TabsTrigger>
               <TabsTrigger value="import">Data Import</TabsTrigger>
               <TabsTrigger value="subgroups">Subgroups</TabsTrigger>
               <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>
@@ -409,6 +439,58 @@ export default function Admin() {
 
             <TabsContent value="members" className="space-y-4">
               <MemberManagement />
+            </TabsContent>
+
+            <TabsContent value="invites" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <UserPlus className="h-5 w-5" />
+                    Invite Codes
+                  </CardTitle>
+                  <CardDescription>
+                    Generate invite codes for new members to join the community
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <Button 
+                      onClick={handleGenerateInviteCode}
+                      disabled={generateInviteMutation.isPending}
+                      className="bg-green-600 hover:bg-green-700"
+                      data-testid="button-generate-invite"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      {generateInviteMutation.isPending ? "Generating..." : "Generate New Invite Code"}
+                    </Button>
+                  </div>
+                  
+                  {lastGeneratedCode && (
+                    <div className="p-4 bg-muted rounded-lg">
+                      <h4 className="font-medium mb-2">Latest Invite Code:</h4>
+                      <div className="bg-background p-3 rounded border font-mono text-sm break-all">
+                        {lastGeneratedCode.inviteCode}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Expires: {new Date(lastGeneratedCode.expiresAt).toLocaleString()}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Created by: {lastGeneratedCode.createdBy}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigator.clipboard.writeText(lastGeneratedCode.inviteCode)}
+                        className="mt-2"
+                        data-testid="button-copy-invite"
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copy Code
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="import" className="space-y-4">

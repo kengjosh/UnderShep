@@ -3,7 +3,9 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { z } from "zod";
-import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema } from "@shared/schema";
+import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema, memberships } from "@shared/schema";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -496,6 +498,79 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Failed to fetch subgroups:", error);
       res.status(500).json({ message: "Failed to fetch subgroups" });
+    }
+  });
+
+  // Generate invite code
+  app.post("/api/communities/:id/invite-codes", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, id);
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      // Generate a unique invite code
+      const inviteCode = `${id}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+      
+      res.json({ 
+        inviteCode,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+        createdBy: req.user!.email,
+        communityId: id
+      });
+    } catch (error) {
+      console.error("Failed to generate invite code:", error);
+      res.status(500).json({ message: "Failed to generate invite code" });
+    }
+  });
+
+  // Remove member from community
+  app.delete("/api/communities/:communityId/members/:userId", requireAuth, async (req, res) => {
+    try {
+      const { communityId, userId } = req.params;
+      
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, communityId);
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      // Can't remove yourself
+      if (userId === req.user!.id) {
+        return res.status(400).json({ message: "Cannot remove yourself from the community" });
+      }
+
+      // Get member to remove
+      const memberToRemove = await storage.getUserMembershipInCommunity(userId, communityId);
+      if (!memberToRemove) {
+        return res.status(404).json({ message: "Member not found in community" });
+      }
+
+      // Remove the membership
+      await db.delete(memberships).where(
+        and(
+          eq(memberships.userId, userId),
+          eq(memberships.communityId, communityId)
+        )
+      );
+
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: communityId,
+        entity: "membership",
+        entityId: memberToRemove.id,
+        action: "delete",
+        diff: { removed_user: userId, removed_role: memberToRemove.role },
+      });
+
+      res.json({ message: "Member removed successfully" });
+    } catch (error) {
+      console.error("Failed to remove member:", error);
+      res.status(500).json({ message: "Failed to remove member" });
     }
   });
 

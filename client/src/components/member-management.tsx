@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { UserCheck, Download, Upload, AlertCircle } from "lucide-react";
+import { UserCheck, Download, Upload, AlertCircle, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const roleOptions = [
@@ -46,6 +46,29 @@ export default function MemberManagement() {
       toast({
         title: "Failed to Update Role", 
         description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove member mutation
+  const removeMemberMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await apiRequest("DELETE", `/api/communities/default/members/${userId}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/stats"] });
+      toast({
+        title: "Member Removed",
+        description: "Member has been successfully removed from the community",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Removal Failed",
+        description: error.message || "Failed to remove member",
         variant: "destructive",
       });
     },
@@ -120,6 +143,23 @@ export default function MemberManagement() {
   
   const userRole = memberships?.[0]?.role;
   const hasAdminAccess = userRole && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(userRole);
+
+  // Handle member removal
+  const handleRemoveMember = (userId: string, memberName: string) => {
+    if (userId === user?.id) {
+      toast({
+        title: "Cannot Remove Yourself",
+        description: "You cannot remove yourself from the community",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const confirmed = confirm(`Are you sure you want to remove ${memberName} from the community? This action cannot be undone.`);
+    if (confirmed) {
+      removeMemberMutation.mutate(userId);
+    }
+  };
 
   if (!hasAdminAccess) {
     return (
@@ -251,6 +291,20 @@ export default function MemberManagement() {
                         ))}
                       </SelectContent>
                     </Select>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleRemoveMember(member.id, member.displayName)}
+                      disabled={removeMemberMutation.isPending || member.id === user?.id}
+                      data-testid={`button-remove-${member.id}`}
+                      title={member.id === user?.id ? "Cannot remove yourself" : "Remove member from community"}
+                    >
+                      {removeMemberMutation.isPending ? (
+                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                    </Button>
                   </div>
                 </div>
               ))}
