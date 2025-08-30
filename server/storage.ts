@@ -644,6 +644,17 @@ export class DatabaseStorage implements IStorage {
             entries,
             dayStatus: Object.keys(dayStatus).length > 0 ? dayStatus : {}
           });
+
+          // Ensure user is a member of the community
+          const existingMembership = await this.getUserMembershipInCommunity(user.id, 'default');
+          if (!existingMembership) {
+            await this.createMembership({
+              userId: user.id,
+              communityId: 'default',
+              role: 'Member'
+            });
+          }
+
           importedCount++;
         }
         

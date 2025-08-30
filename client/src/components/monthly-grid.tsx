@@ -16,17 +16,15 @@ interface MonthlyGridProps {
 
 const disciplines = [
   { key: "bibleReading", label: "Bible Reading" },
+  { key: "fasting", label: "Fasting" },
   { key: "morningIntimacy", label: "Morning Intimacy" },
   { key: "midnightPrayer", label: "Midnight Prayer" },
-  { key: "fasting", label: "Fasting" },
   { key: "meditation", label: "Meditation" },
-  { key: "worship", label: "Worship" },
+  { key: "monthlyRetreat", label: "Monthly Retreat" },
+  { key: "prayerWalk", label: "Prayer Walk" },
   { key: "evangelism", label: "Evangelism" },
-  { key: "fellowship", label: "Fellowship" },
-  { key: "service", label: "Service" },
-  { key: "abstinence", label: "Abstinence" },
-  { key: "confession", label: "Confession" },
   { key: "completionOfNewTestament", label: "Completion of New Testament" },
+  { key: "silenceHour", label: "Silence Hour" },
 ];
 
 const statusClasses = {
