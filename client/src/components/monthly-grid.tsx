@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,6 +40,16 @@ const statusLabels = {
 };
 
 export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true }: MonthlyGridProps) {
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check screen size
+  React.useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   // Get current user's daily log
   const { data: dailyLog, isLoading } = useQuery({
     queryKey: ["/api/communities/default/daily-log", month, year],
@@ -57,7 +67,7 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log", { month, year }] 
+        queryKey: ["/api/communities/default/daily-log", month, year] 
       });
     },
   });
@@ -102,6 +112,92 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     );
   }
 
+  // Mobile Layout
+  if (isMobile) {
+    return (
+      <div className="space-y-4">
+        {/* Header */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">
+              {new Date(year, month - 1).toLocaleDateString('en-US', { 
+                month: 'long', 
+                year: 'numeric' 
+              })} Progress
+            </CardTitle>
+            {isLocked && (
+              <div className="flex items-center space-x-2 text-red-600">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span className="text-sm font-medium">Sheet Locked</span>
+              </div>
+            )}
+            {/* Status Legend */}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                <span>Yes</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <span>Partially</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                <span>No</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                <span>Sick</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                <span>Tired</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+                <span>Blank</span>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+
+        {/* Mobile Cards for each discipline */}
+        {disciplines.map((discipline) => (
+          <Card key={discipline.key}>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">{discipline.label}</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="grid grid-cols-7 gap-2">
+                {days.map((day) => {
+                  const status = getDayStatus(discipline.key, day);
+                  const statusClass = statusClasses[status as keyof typeof statusClasses];
+                  const statusLabel = statusLabels[status as keyof typeof statusLabels];
+                  
+                  return (
+                    <div key={day} className="text-center">
+                      <div className="text-xs text-muted-foreground mb-1">{day}</div>
+                      <div
+                        className={`w-10 h-10 mx-auto rounded-lg border-2 ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} flex items-center justify-center font-semibold text-sm transition-all active:scale-95`}
+                        onClick={() => handleCellClick(discipline.key, day)}
+                        data-testid={`cell-${discipline.key}-${day}`}
+                      >
+                        {statusLabel}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  // Desktop Layout
   return (
     <Card>
       <CardHeader>
@@ -130,7 +226,7 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
         
         {/* Status Legend */}
-        <div className="grid grid-cols-3 md:flex md:flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap gap-2 text-xs">
           <div className="flex items-center space-x-1">
             <div className="w-3 h-3 rounded-full bg-green-500"></div>
             <span>Yes</span>
@@ -158,47 +254,45 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
       </CardHeader>
       
-      <CardContent className="p-2 md:p-4">
-        <div className="overflow-x-auto -mx-2 md:mx-0">
-          <div className="min-w-fit">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left p-2 font-medium min-w-[120px] md:min-w-[140px] sticky left-0 bg-background">Discipline</th>
-                  {days.map((day) => (
-                    <th key={day} className="text-center p-1 font-medium w-10 md:w-12">
-                      <div className="text-xs md:text-sm">{day}</div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {disciplines.map((discipline) => (
-                  <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
-                    <td className="p-2 font-medium text-xs md:text-sm sticky left-0 bg-background">{discipline.label}</td>
-                    {days.map((day) => {
-                      const status = getDayStatus(discipline.key, day);
-                      const statusClass = statusClasses[status as keyof typeof statusClasses];
-                      const statusLabel = statusLabels[status as keyof typeof statusLabels];
-                      
-                      return (
-                        <td key={day} className="text-center p-1">
-                          <div
-                            className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
-                            onClick={() => handleCellClick(discipline.key, day)}
-                            data-testid={`cell-${discipline.key}-${day}`}
-                            title={`${discipline.label} - Day ${day}: ${status}`}
-                          >
-                            {statusLabel}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
+      <CardContent className="p-4">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left p-2 font-medium min-w-[140px]">Discipline</th>
+                {days.map((day) => (
+                  <th key={day} className="text-center p-1 font-medium w-12">
+                    {day}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody>
+              {disciplines.map((discipline) => (
+                <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
+                  <td className="p-2 font-medium text-sm">{discipline.label}</td>
+                  {days.map((day) => {
+                    const status = getDayStatus(discipline.key, day);
+                    const statusClass = statusClasses[status as keyof typeof statusClasses];
+                    const statusLabel = statusLabels[status as keyof typeof statusLabels];
+                    
+                    return (
+                      <td key={day} className="text-center p-1">
+                        <div
+                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
+                          onClick={() => handleCellClick(discipline.key, day)}
+                          data-testid={`cell-${discipline.key}-${day}`}
+                          title={`${discipline.label} - Day ${day}: ${status}`}
+                        >
+                          {statusLabel}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </CardContent>
     </Card>
