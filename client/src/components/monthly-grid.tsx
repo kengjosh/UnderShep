@@ -63,9 +63,15 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
   };
 
   const getDayStatus = (discipline: string, day: number) => {
-    if (!dailyLog || typeof dailyLog !== 'object' || !dailyLog.dayStatus) return "Blank";
-    const disciplineStatus = (dailyLog.dayStatus as any)[discipline];
-    if (!disciplineStatus) return "Blank";
+    if (!dailyLog || typeof dailyLog !== 'object') return "Blank";
+    
+    // Handle case where dayStatus might not exist
+    const dayStatus = dailyLog.dayStatus as any;
+    if (!dayStatus || typeof dayStatus !== 'object') return "Blank";
+    
+    const disciplineStatus = dayStatus[discipline];
+    if (!disciplineStatus || typeof disciplineStatus !== 'object') return "Blank";
+    
     return disciplineStatus[day] || "Blank";
   };
 
@@ -148,34 +154,35 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
       </CardHeader>
       
-      <CardContent>
+      <CardContent className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left p-2 font-medium min-w-[140px]">Discipline</th>
+              <tr className="bg-muted/50">
+                <th className="text-left p-3 font-semibold min-w-[160px] border-r border-border sticky left-0 bg-muted/50">Discipline</th>
                 {days.map((day) => (
-                  <th key={day} className="text-center p-1 font-medium grid-cell">
+                  <th key={day} className="text-center p-2 font-medium w-10 min-w-[40px] border-r border-border last:border-r-0">
                     {day}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {disciplines.map((discipline) => (
-                <tr key={discipline.key} className="border-b border-border/50 hover:bg-muted/50">
-                  <td className="p-2 font-medium">{discipline.label}</td>
+              {disciplines.map((discipline, index) => (
+                <tr key={discipline.key} className={`border-b border-border hover:bg-muted/30 ${index % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}>
+                  <td className="p-3 font-medium border-r border-border sticky left-0 bg-inherit">{discipline.label}</td>
                   {days.map((day) => {
                     const status = getDayStatus(discipline.key, day);
                     const statusClass = statusClasses[status as keyof typeof statusClasses];
                     const statusLabel = statusLabels[status as keyof typeof statusLabels];
                     
                     return (
-                      <td key={day} className="text-center p-1">
+                      <td key={day} className="p-1 text-center border-r border-border last:border-r-0">
                         <div
-                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:opacity-80'} ${statusClass} transition-opacity`}
+                          className={`grid-cell mx-auto rounded border-2 ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:scale-105'} ${statusClass} transition-all duration-200`}
                           onClick={() => handleCellClick(discipline.key, day)}
                           data-testid={`cell-${discipline.key}-${day}`}
+                          title={`${discipline.label} - Day ${day}: ${status}`}
                         >
                           {statusLabel}
                         </div>
