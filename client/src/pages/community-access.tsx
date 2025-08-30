@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Plus, Mail, Shield, Church, Heart } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
 
@@ -108,23 +109,35 @@ export default function CommunityAccess() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted/20">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-indigo-950 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-gradient-to-r from-blue-400/10 to-purple-400/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-r from-purple-400/10 to-pink-400/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-gradient-to-r from-indigo-400/10 to-blue-400/10 rounded-full blur-3xl animate-pulse delay-500"></div>
+      </div>
+      
       {/* Header */}
-      <header className="border-b border-border bg-card/50 backdrop-blur-sm">
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-center space-x-3">
-            <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
-              <img 
-                src={logoImage} 
-                alt="WAYMARK Logo" 
-                className="w-10 h-10 object-contain"
-              />
+      <header className="relative border-b border-white/20 bg-white/10 backdrop-blur-lg">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <div className="flex items-center justify-center space-x-4">
+            <div className="relative">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center border border-white/30 backdrop-blur-sm shadow-xl">
+                <img 
+                  src={logoImage} 
+                  alt="WAYMARK Logo" 
+                  className="w-12 h-12 object-contain filter drop-shadow-lg"
+                />
+              </div>
+              <div className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-bounce">
+                <Sparkles className="w-3 h-3 text-white" />
+              </div>
             </div>
             <div className="text-center">
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+              <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tight">
                 WAYMARK
               </h1>
-              <p className="text-sm text-muted-foreground font-medium">
+              <p className="text-sm font-medium bg-gradient-to-r from-slate-600 to-slate-500 bg-clip-text text-transparent tracking-wide uppercase">
                 Faith Journey Platform
               </p>
             </div>
@@ -133,40 +146,99 @@ export default function CommunityAccess() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-6">
-            <Church className="w-8 h-8 text-primary" />
+      <main className="relative max-w-6xl mx-auto px-4 py-16">
+        {/* Your Communities Section */}
+        {memberships && memberships.length > 0 && (
+          <div className="mb-16">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-700 to-slate-600 bg-clip-text text-transparent mb-2">
+                Your Communities
+              </h2>
+              <p className="text-slate-600 dark:text-slate-400">
+                Select a community to continue your faith journey
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+              {memberships.map((membership: any, index: number) => (
+                <Card key={membership.id} className="group border-0 shadow-xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-lg hover:bg-white/60 dark:hover:bg-slate-800/60 transition-all duration-300 hover:scale-105 hover:shadow-2xl relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <CardContent className="p-6 relative">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                          index % 3 === 0 ? 'bg-gradient-to-br from-blue-500 to-blue-600' :
+                          index % 3 === 1 ? 'bg-gradient-to-br from-purple-500 to-purple-600' :
+                          'bg-gradient-to-br from-indigo-500 to-indigo-600'
+                        } shadow-lg`}>
+                          <Church className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-lg text-slate-800 dark:text-slate-200">{membership.community?.name || 'Faith Community'}</h3>
+                          <Badge variant="secondary" className="text-xs">
+                            {membership.role === 'admin' && <Crown className="w-3 h-3 mr-1" />}
+                            {membership.role || 'Member'}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+                      {membership.community?.description || 'Your spiritual accountability community'}
+                    </p>
+                    <Button 
+                      onClick={() => setLocation('/')}
+                      className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300"
+                    >
+                      Continue Journey
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
-          <h2 className="text-3xl font-bold text-foreground mb-4">
+        )}
+
+        <div className="text-center mb-16">
+          <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30 shadow-xl mb-8">
+            <Church className="w-10 h-10 text-blue-600" />
+            <div className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-pulse">
+              <Star className="w-4 h-4 text-white" />
+            </div>
+          </div>
+          <h2 className="text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-slate-200 dark:to-slate-400 bg-clip-text text-transparent mb-6">
             Welcome to WAYMARK, {user?.displayName}!
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
             To begin your spiritual accountability journey, you need to join a community or create your own. 
             Communities are invitation-only to ensure meaningful connections and accountability.
           </p>
         </div>
 
-        <Tabs defaultValue="join" className="w-full max-w-2xl mx-auto">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="join" className="flex items-center space-x-2">
-              <Users className="w-4 h-4" />
-              <span>Join Community</span>
+        <Tabs defaultValue="join" className="w-full max-w-4xl mx-auto">
+          <TabsList className="grid w-full grid-cols-2 bg-white/20 dark:bg-slate-800/20 backdrop-blur-lg border border-white/30 p-2 rounded-2xl shadow-xl">
+            <TabsTrigger value="join" className="flex items-center space-x-2 rounded-xl data-[state=active]:bg-white/80 data-[state=active]:shadow-lg data-[state=active]:text-slate-800 transition-all duration-300">
+              <Users className="w-5 h-5" />
+              <span className="font-medium">Join Community</span>
             </TabsTrigger>
-            <TabsTrigger value="create" className="flex items-center space-x-2">
-              <Plus className="w-4 h-4" />
-              <span>Create Community</span>
+            <TabsTrigger value="create" className="flex items-center space-x-2 rounded-xl data-[state=active]:bg-white/80 data-[state=active]:shadow-lg data-[state=active]:text-slate-800 transition-all duration-300">
+              <Plus className="w-5 h-5" />
+              <span className="font-medium">Create Community</span>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="join" className="space-y-6">
-            <Card className="border-0 shadow-xl bg-card/80 backdrop-blur-sm">
-              <CardHeader className="text-center">
-                <CardTitle className="text-xl flex items-center justify-center space-x-2">
-                  <Mail className="w-5 h-5 text-primary" />
-                  <span>Join with Invitation Code</span>
+          <TabsContent value="join" className="space-y-8 mt-8">
+            <Card className="group border-0 shadow-2xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl hover:bg-white/60 dark:hover:bg-slate-800/60 transition-all duration-500 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-indigo-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardHeader className="text-center relative z-10 pb-8">
+                <div className="flex items-center justify-center mb-4">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <Mail className="w-8 h-8 text-white" />
+                  </div>
+                </div>
+                <CardTitle className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-slate-200 dark:to-slate-400 bg-clip-text text-transparent">
+                  Join with Invitation Code
                 </CardTitle>
-                <p className="text-muted-foreground">
+                <p className="text-slate-600 dark:text-slate-400 text-lg">
                   Enter the invitation code you received from your community leader
                 </p>
               </CardHeader>
