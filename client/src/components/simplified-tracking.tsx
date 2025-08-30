@@ -4,7 +4,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, CheckCircle, X, Minus, Heart, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar, CheckCircle, X, Minus, Heart, Clock, Target } from "lucide-react";
+import MonthlyTargetsModal from "./monthly-targets-modal";
 
 interface SimplifiedTrackingProps {
   month: number;
@@ -33,6 +35,12 @@ const statusOptions = [
 export default function SimplifiedTracking({ month, year, userId, canEdit, userName }: SimplifiedTrackingProps) {
   const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [showTargetsModal, setShowTargetsModal] = useState(false);
+  
+  // Get current date info
+  const today = new Date();
+  const isCurrentMonth = month === today.getMonth() + 1 && year === today.getFullYear();
+  const todayDate = today.getDate();
 
   // Get daily log data
   const { data: dailyLog, isLoading } = useQuery({
@@ -42,6 +50,12 @@ export default function SimplifiedTracking({ month, year, userId, canEdit, userN
       const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}${userIdParam}`);
       return await res.json();
     },
+  });
+
+  // Get user discipline targets
+  const { data: disciplineTargets } = useQuery({
+    queryKey: ["/api/users", userId, "discipline-targets"],
+    enabled: !!userId
   });
 
   // Update day status mutation
@@ -74,6 +88,11 @@ export default function SimplifiedTracking({ month, year, userId, canEdit, userN
 
   const getDaysInMonth = (month: number, year: number) => {
     return new Date(year, month, 0).getDate();
+  };
+
+  const getFirstDayOfMonth = () => {
+    // Get the day of week for the first day of the month (0 = Sunday, 1 = Monday, etc.)
+    return new Date(year, month - 1, 1).getDay();
   };
 
   const getDayStatus = (discipline: string, day: number) => {
@@ -109,96 +128,240 @@ export default function SimplifiedTracking({ month, year, userId, canEdit, userN
 
   return (
     <div className="space-y-6">
-      {/* Quick Status Update Panel */}
-      {canEdit && (
+      {/* 1. Quick Daily Check-in */}
+      {canEdit && isCurrentMonth && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Quick Daily Update
+              <CheckCircle className="h-5 w-5" />
+              Quick Daily Check-in
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {dailyDisciplines.map((discipline) => (
-                <Button
-                  key={discipline.key}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedDiscipline(discipline.key);
-                    setSelectedDay(new Date().getDate());
-                  }}
-                  className="h-16 flex flex-col items-center justify-center"
-                  data-testid={`quick-update-${discipline.key}`}
-                >
-                  <span className="text-lg mb-1">{discipline.icon}</span>
-                  <span className="text-xs text-center">{discipline.label}</span>
-                </Button>
-              ))}
+            <div className="text-center space-y-4">
+              <div className="text-lg font-medium">
+                {today.toLocaleDateString('en-US', { 
+                  weekday: 'long', 
+                  year: 'numeric', 
+                  month: 'long', 
+                  day: 'numeric' 
+                })}
+              </div>
+              
+              {!selectedDiscipline ? (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-3">Select a discipline to update:</p>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                    {dailyDisciplines.map((discipline) => (
+                      <Button
+                        key={discipline.key}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedDiscipline(discipline.key);
+                          setSelectedDay(todayDate);
+                        }}
+                        className="h-12 flex flex-col items-center justify-center"
+                        data-testid={`checkin-${discipline.key}`}
+                      >
+                        <span className="text-sm mb-1">{discipline.icon}</span>
+                        <span className="text-xs">{discipline.label}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    How did you do with {dailyDisciplines.find(d => d.key === selectedDiscipline)?.label} today?
+                  </p>
+                  <div className="flex gap-2 flex-wrap justify-center">
+                    {statusOptions.map((option) => (
+                      <Button
+                        key={option.value}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (selectedDay !== null) {
+                            updateStatusMutation.mutate({
+                              discipline: selectedDiscipline,
+                              day: selectedDay,
+                              status: option.value
+                            });
+                          }
+                          setSelectedDiscipline(null);
+                          setSelectedDay(null);
+                        }}
+                        disabled={updateStatusMutation.isPending}
+                        className="flex items-center gap-2"
+                        data-testid={`checkin-status-${option.value.toLowerCase()}`}
+                      >
+                        <div className={`w-3 h-3 rounded-full ${option.color}`}></div>
+                        {option.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedDiscipline(null)}
+                    className="mt-2"
+                  >
+                    Back to disciplines
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Monthly Grid */}
+      {/* 2. Monthly Progress - Calendar Only View */}
       <Card>
         <CardHeader>
           <CardTitle>
-            {canEdit ? 'My Monthly Progress' : `${userName}'s Monthly Progress`}
+            {canEdit ? 'Monthly Progress' : `${userName}'s Monthly Progress`}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <th className="text-left p-2 font-medium text-sm">Discipline</th>
-                  {days.map(day => (
-                    <th key={day} className="text-center p-1 w-8 text-xs font-medium">
-                      {day}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {dailyDisciplines.map((discipline) => (
-                  <tr key={discipline.key} className="border-t">
-                    <td className="p-2 font-medium text-sm">
+          <div className="space-y-4">
+            {/* Discipline Selector for Calendar View */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">View discipline:</span>
+              <Select value={selectedDiscipline || ""} onValueChange={setSelectedDiscipline}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Select discipline" />
+                </SelectTrigger>
+                <SelectContent>
+                  {dailyDisciplines.map((discipline) => (
+                    <SelectItem key={discipline.key} value={discipline.key}>
                       <div className="flex items-center gap-2">
                         <span>{discipline.icon}</span>
                         {discipline.label}
                       </div>
-                    </td>
-                    {days.map(day => {
-                      const status = getDayStatus(discipline.key, day);
-                      const isToday = day === new Date().getDate() && month === new Date().getMonth() + 1 && year === new Date().getFullYear();
-                      
-                      return (
-                        <td key={day} className="p-1">
-                          <button
-                            className={`w-6 h-6 rounded text-xs font-bold text-white ${getStatusColor(status)} ${
-                              canEdit ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
-                            } ${isToday ? 'ring-2 ring-primary ring-offset-1' : ''}`}
-                            onClick={() => canEdit && setSelectedDiscipline(discipline.key) && setSelectedDay(day)}
-                            disabled={!canEdit}
-                            title={`${discipline.label} - Day ${day}: ${status}`}
-                            data-testid={`cell-${discipline.key}-${day}`}
-                          >
-                            {getStatusLabel(status)}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Calendar Grid */}
+            {selectedDiscipline && (
+              <div className="grid grid-cols-7 gap-1">
+                {/* Day headers */}
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+                  <div key={index} className="text-center text-xs font-medium p-2 text-muted-foreground">
+                    {day}
+                  </div>
                 ))}
-              </tbody>
-            </table>
+                
+                {/* Empty cells for proper calendar alignment */}
+                {Array.from({ length: getFirstDayOfMonth() }, (_, i) => (
+                  <div key={`empty-${i}`} className="aspect-square"></div>
+                ))}
+                
+                {/* Calendar days */}
+                {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+                  const status = getDayStatus(selectedDiscipline, day);
+                  const isToday = day === todayDate && isCurrentMonth;
+                  
+                  return (
+                    <button
+                      key={day}
+                      className={`aspect-square rounded text-xs font-bold text-white ${getStatusColor(status)} ${
+                        canEdit ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
+                      } ${isToday ? 'ring-2 ring-primary ring-offset-1' : ''} flex items-center justify-center`}
+                      onClick={() => canEdit && setSelectedDay(day)}
+                      disabled={!canEdit}
+                      title={`Day ${day}: ${status}`}
+                      data-testid={`calendar-day-${day}`}
+                    >
+                      <div className="flex flex-col items-center">
+                        <span className="text-xs">{day}</span>
+                        <span className="text-xs">{getStatusLabel(status)}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Quick Status Selection */}
+      {/* 3. Update Monthly Plan */}
+      {canEdit && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="h-5 w-5" />
+              Update Monthly Plan
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* Quick Discipline Update */}
+              <div>
+                <h4 className="text-sm font-medium mb-3">Quick Discipline Update</h4>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                  {dailyDisciplines.map((discipline) => (
+                    <Button
+                      key={discipline.key}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedDiscipline(discipline.key);
+                        setSelectedDay(null); // Let user select day
+                      }}
+                      className="h-12 flex flex-col items-center justify-center"
+                      data-testid={`plan-update-${discipline.key}`}
+                    >
+                      <span className="text-sm mb-1">{discipline.icon}</span>
+                      <span className="text-xs text-center">{discipline.label}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Monthly Targets */}
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-medium">Monthly Targets</h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowTargetsModal(true)}
+                    data-testid="update-targets"
+                  >
+                    Update Targets
+                  </Button>
+                </div>
+                
+                {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {Object.entries(disciplineTargets).map(([discipline, target]: [string, any]) => {
+                      const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
+                      return (
+                        <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <span>{disciplineInfo?.icon}</span>
+                            <span className="text-sm">{disciplineInfo?.label}</span>
+                          </div>
+                          <Badge variant="secondary">{target.target} {target.unit}</Badge>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No monthly targets set yet.</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Status Selection Modal */}
       {canEdit && selectedDiscipline && selectedDay && (
         <Card>
           <CardHeader>
@@ -234,6 +397,15 @@ export default function SimplifiedTracking({ month, year, userId, canEdit, userN
           </CardContent>
         </Card>
       )}
+
+      {/* Monthly Targets Modal */}
+      <MonthlyTargetsModal
+        isOpen={showTargetsModal}
+        onClose={() => setShowTargetsModal(false)}
+        userId={userId}
+        month={month}
+        year={year}
+      />
     </div>
   );
 }
