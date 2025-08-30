@@ -579,6 +579,15 @@ export class DatabaseStorage implements IStorage {
           });
           importedCount++;
         }
+        
+        // Also ensure user discipline targets exist
+        await this.createOrUpdateUserDisciplineTargets({
+          userId: user.id,
+          communityId: 'default',
+          ...Object.fromEntries(
+            Object.entries(entries).map(([key, value]) => [key, JSON.stringify(value)])
+          )
+        });
       } catch (error) {
         errors.push(`Row ${i + 1}: ${error}`);
       }
