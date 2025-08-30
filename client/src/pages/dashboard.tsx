@@ -7,7 +7,8 @@ import QuestionModal from "@/components/question-modal";
 import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle, Users } from "lucide-react";
 
 export default function Dashboard() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
@@ -247,43 +248,114 @@ export default function Dashboard() {
             </Card>
           </div>
 
-          {/* Progress Analytics */}
+          {/* Community Progress */}
           <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-xl font-bold flex items-center">
-                <BarChart3 className="w-6 h-6 mr-3 text-primary" />
-                Monthly Progress Overview
+                <Users className="w-6 h-6 mr-3 text-primary" />
+                Community Progress
               </CardTitle>
+              <Badge variant="outline" className="text-sm">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                4 Active Members
+              </Badge>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+              <div className="space-y-4">
                 {[
-                  { label: "Bible Reading", percentage: 89, color: "green", icon: BookOpen },
-                  { label: "Morning Intimacy", percentage: 78, color: "green", icon: Heart },
-                  { label: "Midnight Prayer", percentage: 72, color: "green", icon: Star },
-                  { label: "Fasting", percentage: 56, color: "yellow", icon: Moon },
-                  { label: "Meditation", percentage: 94, color: "green", icon: Leaf },
-                ].map((item, index) => (
-                  <div key={index} className="text-center p-4 bg-gradient-to-br from-muted/30 to-muted/10 rounded-xl border border-border/30 hover:shadow-lg transition-all duration-300 hover:scale-105">
-                    <item.icon className={`w-8 h-8 mx-auto mb-3 ${
-                      item.color === 'green' ? 'text-green-600' : 'text-yellow-600'
-                    }`} />
-                    <div className={`text-3xl font-bold mb-1 ${
-                      item.color === 'green' ? 'text-green-600' : 'text-yellow-600'
-                    }`}>
-                      {item.percentage}%
-                    </div>
-                    <div className="text-sm font-medium text-muted-foreground mb-3">{item.label}</div>
-                    <div className="w-full bg-muted/50 rounded-full h-3">
-                      <div 
-                        className={`h-3 rounded-full transition-all duration-1000 ${
-                          item.color === 'green' ? 'bg-gradient-to-r from-green-500 to-green-600' : 'bg-gradient-to-r from-yellow-500 to-yellow-600'
-                        }`}
-                        style={{ width: `${item.percentage}%` }}
-                      ></div>
+                  { name: "You", percentage: 82, color: "blue", rank: 2 },
+                  { name: "John S.", percentage: 91, color: "green", rank: 1 },
+                  { name: "Sarah J.", percentage: 76, color: "yellow", rank: 3 },
+                  { name: "Michael C.", percentage: 88, color: "green", rank: 4 },
+                ].sort((a, b) => b.percentage - a.percentage).map((member, index) => (
+                  <div key={member.name} className={`p-4 rounded-xl border transition-all duration-300 hover:shadow-md ${
+                    member.name === "You" 
+                      ? "bg-primary/5 border-primary/20 hover:bg-primary/10" 
+                      : "bg-gradient-to-br from-muted/30 to-muted/10 border-border/30 hover:bg-muted/40"
+                  }`}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                          index === 0 ? 'bg-yellow-500 text-white' :
+                          index === 1 ? 'bg-gray-400 text-white' :
+                          index === 2 ? 'bg-orange-600 text-white' :
+                          'bg-muted text-muted-foreground'
+                        }`}>
+                          {index + 1}
+                        </div>
+                        <div>
+                          <h3 className={`font-semibold ${member.name === "You" ? "text-primary" : ""}`}>
+                            {member.name}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            Overall completion this month
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className={`text-2xl font-bold ${
+                          member.color === 'green' ? 'text-green-600' : 
+                          member.color === 'yellow' ? 'text-yellow-600' :
+                          member.color === 'blue' ? 'text-primary' : 'text-muted-foreground'
+                        }`}>
+                          {member.percentage}%
+                        </div>
+                        <div className="w-20 bg-muted/50 rounded-full h-2 mt-1">
+                          <div 
+                            className={`h-2 rounded-full transition-all duration-1000 ${
+                              member.color === 'green' ? 'bg-gradient-to-r from-green-500 to-green-600' : 
+                              member.color === 'yellow' ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' :
+                              member.color === 'blue' ? 'bg-gradient-to-r from-primary to-primary/80' :
+                              'bg-gradient-to-r from-gray-400 to-gray-500'
+                            }`}
+                            style={{ width: `${member.percentage}%` }}
+                          ></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
+              </div>
+              
+              {/* Discipline Breakdown */}
+              <div className="mt-6 pt-6 border-t border-border/50">
+                <h3 className="font-semibold mb-4 flex items-center">
+                  <BarChart3 className="w-5 h-5 mr-2" />
+                  Community Discipline Averages
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                  {[
+                    { label: "Bible Reading", percentage: 87, icon: BookOpen },
+                    { label: "Morning Intimacy", percentage: 81, icon: Heart },
+                    { label: "Midnight Prayer", percentage: 79, icon: Star },
+                    { label: "Fasting", percentage: 63, icon: Moon },
+                    { label: "Meditation", percentage: 89, icon: Leaf },
+                  ].map((item, index) => (
+                    <div key={index} className="text-center p-3 bg-gradient-to-br from-muted/20 to-muted/5 rounded-lg border border-border/20">
+                      <item.icon className={`w-6 h-6 mx-auto mb-2 ${
+                        item.percentage >= 80 ? 'text-green-600' : 
+                        item.percentage >= 60 ? 'text-yellow-600' : 'text-red-600'
+                      }`} />
+                      <div className={`text-xl font-bold mb-1 ${
+                        item.percentage >= 80 ? 'text-green-600' : 
+                        item.percentage >= 60 ? 'text-yellow-600' : 'text-red-600'
+                      }`}>
+                        {item.percentage}%
+                      </div>
+                      <div className="text-xs text-muted-foreground">{item.label}</div>
+                      <div className="w-full bg-muted/50 rounded-full h-2 mt-2">
+                        <div 
+                          className={`h-2 rounded-full transition-all duration-1000 ${
+                            item.percentage >= 80 ? 'bg-gradient-to-r from-green-500 to-green-600' :
+                            item.percentage >= 60 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' :
+                            'bg-gradient-to-r from-red-500 to-red-600'
+                          }`}
+                          style={{ width: `${item.percentage}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>

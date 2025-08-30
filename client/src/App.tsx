@@ -11,6 +11,8 @@ import Dashboard from "@/pages/dashboard";
 import Tracking from "@/pages/tracking";
 import Questions from "@/pages/questions";
 import Meetings from "@/pages/meetings";
+import Subgroup from "@/pages/subgroup";
+import Reports from "@/pages/reports";
 import Admin from "@/pages/admin";
 
 function Router() {
@@ -20,6 +22,8 @@ function Router() {
       <ProtectedRoute path="/tracking" component={Tracking} />
       <ProtectedRoute path="/questions" component={Questions} />
       <ProtectedRoute path="/meetings" component={Meetings} />
+      <ProtectedRoute path="/subgroup" component={Subgroup} />
+      <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/admin" component={Admin} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
