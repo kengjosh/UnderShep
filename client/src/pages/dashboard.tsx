@@ -14,6 +14,8 @@ export default function Dashboard() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
@@ -69,39 +71,82 @@ export default function Dashboard() {
     setDayStatusModalOpen(true);
   };
 
+  const months = [
+    { value: 1, label: "January" },
+    { value: 2, label: "February" },
+    { value: 3, label: "March" },
+    { value: 4, label: "April" },
+    { value: 5, label: "May" },
+    { value: 6, label: "June" },
+    { value: 7, label: "July" },
+    { value: 8, label: "August" },
+    { value: 9, label: "September" },
+    { value: 10, label: "October" },
+    { value: 11, label: "November" },
+    { value: 12, label: "December" },
+  ];
+
+  const years = [
+    { value: 2024, label: "2024" },
+    { value: 2023, label: "2023" },
+    { value: 2022, label: "2022" },
+  ];
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       <Header />
       
       <main className="flex flex-col overflow-hidden">
         {/* Page Header */}
-        <div className="bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-sm border-b border-border/50 px-6 py-6">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Dashboard</h2>
-                <p className="text-muted-foreground text-lg">
-                  {new Date().toLocaleDateString('en-US', { 
-                    month: 'long', 
-                    year: 'numeric' 
-                  })} - Track your spiritual disciplines
-                </p>
-                {/* User Selector */}
-                <div className="mt-4">
-                  <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
-                    <SelectTrigger className="w-64">
-                      <SelectValue placeholder="Select member to view..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {communityMembers?.map((member: any) => (
-                        <SelectItem key={member.id} value={member.id}>
-                          {member.displayName} {member.id === user?.id && "(You)"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+        <div className="bg-card border-b border-border px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold">{canEdit ? 'Dashboard' : `${communityMembers?.find((m: any) => m.id === selectedUserId)?.displayName}'s Dashboard`}</h2>
+              <p className="text-muted-foreground">
+                {canEdit ? 'Track your spiritual disciplines' : `Viewing ${communityMembers?.find((m: any) => m.id === selectedUserId)?.displayName}'s progress (read-only)`}
+              </p>
+              {/* User Selector */}
+              <div className="mt-3">
+                <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
+                  <SelectTrigger className="w-64">
+                    <SelectValue placeholder="Select member to view..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {communityMembers?.map((member: any) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.displayName} {member.id === user?.id && "(You)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {months.map((month) => (
+                    <SelectItem key={month.value} value={month.value.toString()}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
+                <SelectTrigger className="w-24">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {years.map((year) => (
+                    <SelectItem key={year.value} value={year.value.toString()}>
+                      {year.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
@@ -112,9 +157,11 @@ export default function Dashboard() {
             
             {/* Monthly Grid */}
             <MonthlyGrid 
-              selectedUserId={selectedUserId}
+              month={selectedMonth}
+              year={selectedYear}
               onCellClick={onCellClick}
               canEdit={canEdit}
+              selectedUserId={selectedUserId !== user?.id ? selectedUserId || undefined : undefined}
             />
 
             {/* Side Cards */}
