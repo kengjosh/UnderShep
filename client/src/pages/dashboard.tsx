@@ -8,7 +8,7 @@ import Header from "@/components/header";
 import MonthlyGrid from "@/components/monthly-grid";
 import DayStatusModal from "@/components/day-status-modal";
 import { apiRequest } from "@/lib/queryClient";
-import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp } from "lucide-react";
+import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX } from "lucide-react";
 
 export default function Dashboard() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -174,11 +174,11 @@ export default function Dashboard() {
                   <p className="text-sm text-muted-foreground mt-1">Individual goals and expectations from your imported data</p>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {Object.entries(disciplineTargets).filter(([key, value]) => 
                       key !== 'id' && key !== 'userId' && key !== 'communityId' && 
                       key !== 'createdAt' && key !== 'updatedAt' && value
-                    ).map(([discipline, target]) => {
+                    ).map(([discipline, target], index) => {
                       const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
                       let parsedTarget = target;
                       try {
@@ -189,16 +189,47 @@ export default function Dashboard() {
                       } catch (e) {
                         // Use as is if not JSON
                       }
+
+                      // Icon mapping for each discipline
+                      const disciplineConfig = {
+                        bibleReading: { icon: BookOpen, colors: "from-blue-500 to-indigo-600", bgColors: "from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-900" },
+                        fasting: { icon: Clock, colors: "from-orange-500 to-red-600", bgColors: "from-orange-50 to-red-100 dark:from-orange-950 dark:to-red-900" },
+                        morningIntimacy: { icon: Sunrise, colors: "from-yellow-500 to-orange-600", bgColors: "from-yellow-50 to-orange-100 dark:from-yellow-950 dark:to-orange-900" },
+                        midnightPrayer: { icon: Moon, colors: "from-purple-500 to-indigo-600", bgColors: "from-purple-50 to-indigo-100 dark:from-purple-950 dark:to-indigo-900" },
+                        meditation: { icon: Brain, colors: "from-green-500 to-teal-600", bgColors: "from-green-50 to-teal-100 dark:from-green-950 dark:to-teal-900" },
+                        monthlyRetreat: { icon: Mountain, colors: "from-slate-500 to-gray-600", bgColors: "from-slate-50 to-gray-100 dark:from-slate-950 dark:to-gray-900" },
+                        prayerWalk: { icon: Footprints, colors: "from-emerald-500 to-green-600", bgColors: "from-emerald-50 to-green-100 dark:from-emerald-950 dark:to-green-900" },
+                        evangelism: { icon: UserCheck, colors: "from-pink-500 to-rose-600", bgColors: "from-pink-50 to-rose-100 dark:from-pink-950 dark:to-rose-900" },
+                        completionOfNewTestament: { icon: BookCheck, colors: "from-violet-500 to-purple-600", bgColors: "from-violet-50 to-purple-100 dark:from-violet-950 dark:to-purple-900" },
+                        silenceHour: { icon: VolumeX, colors: "from-cyan-500 to-blue-600", bgColors: "from-cyan-50 to-blue-100 dark:from-cyan-950 dark:to-blue-900" }
+                      };
+
+                      const config = disciplineConfig[discipline as keyof typeof disciplineConfig] || { 
+                        icon: CheckCircle, 
+                        colors: "from-gray-500 to-slate-600", 
+                        bgColors: "from-gray-50 to-slate-100 dark:from-gray-950 dark:to-slate-900" 
+                      };
+                      const IconComponent = config.icon;
                       
                       return (
-                        <div key={discipline} className="group relative p-4 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-xl border border-border/50 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02]">
-                          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-                          <div className="relative">
-                            <div className="font-semibold text-xs uppercase tracking-wide text-primary/80 mb-2">{displayName}</div>
-                            <div className="text-2xl font-bold text-foreground group-hover:text-primary transition-colors duration-200">{String(parsedTarget)}</div>
-                            <div className="mt-2 w-full h-1 bg-muted rounded-full overflow-hidden">
-                              <div className="h-full bg-gradient-to-r from-primary to-secondary rounded-full w-0 group-hover:w-full transition-all duration-500 delay-100"></div>
+                        <div key={discipline} className={`group relative p-4 bg-gradient-to-br ${config.bgColors} rounded-xl border border-border/50 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] min-h-[120px] flex flex-col justify-between`}>
+                          <div className={`absolute inset-0 bg-gradient-to-br ${config.colors} rounded-xl opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
+                          <div className="relative flex-1 flex flex-col">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className={`p-2 rounded-lg bg-gradient-to-br ${config.colors} shadow-md`}>
+                                <IconComponent className="w-5 h-5 text-white" />
+                              </div>
+                              <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${config.colors} opacity-60`}></div>
                             </div>
+                            <div className="flex-1 flex flex-col justify-between">
+                              <div className={`font-bold text-sm leading-tight text-gray-700 dark:text-gray-200 mb-2 line-clamp-2`}>{displayName}</div>
+                              <div className={`text-xl font-black bg-gradient-to-r ${config.colors} bg-clip-text text-transparent group-hover:scale-110 transition-transform duration-200`}>
+                                {String(parsedTarget)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className={`mt-3 w-full h-1 bg-gradient-to-r from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 rounded-full overflow-hidden`}>
+                            <div className={`h-full bg-gradient-to-r ${config.colors} rounded-full w-0 group-hover:w-full transition-all duration-700 delay-150`}></div>
                           </div>
                         </div>
                       );
