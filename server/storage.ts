@@ -353,7 +353,7 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)
-      .values(insertQuestion)
+      .values([insertQuestion])
       .returning();
     return question;
   }
@@ -800,8 +800,8 @@ export class DatabaseStorage implements IStorage {
       // Update meetings
       await tx
         .update(meetings)
-        .set({ memberUserId: realUserId })
-        .where(eq(meetings.memberUserId, importedUserId));
+        .set({ memberId: realUserId })
+        .where(eq(meetings.memberId, importedUserId));
 
       // Update user discipline targets
       await tx
