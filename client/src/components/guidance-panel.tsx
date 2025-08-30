@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BookOpen } from "lucide-react";
 
 export default function GuidancePanel() {
   // Get guidance panel content
@@ -30,7 +31,7 @@ export default function GuidancePanel() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center">
-          <i className="fas fa-book-open text-primary mr-2"></i>
+          <BookOpen className="w-5 h-5 text-primary mr-2" />
           Spiritual Discipline Guidelines
         </CardTitle>
       </CardHeader>

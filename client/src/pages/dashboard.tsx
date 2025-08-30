@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Header from "@/components/header";
 import MonthlyGrid from "@/components/monthly-grid";
 import DayStatusModal from "@/components/day-status-modal";
+import GuidancePanel from "@/components/guidance-panel";
 import { apiRequest } from "@/lib/queryClient";
 import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX } from "lucide-react";
 
@@ -328,6 +329,11 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+
+            {/* Community Guidelines */}
+            <div className="mb-6">
+              <GuidancePanel />
             </div>
 
             {/* Community Progress */}
