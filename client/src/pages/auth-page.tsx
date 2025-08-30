@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
-import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756597687791.jpeg";
+import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 import appIcon from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756503508770.png";
 import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
 
