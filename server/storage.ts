@@ -13,6 +13,7 @@ import {
   guidancePanels,
   userDisciplineTargets,
   auditLogs,
+  pushSubscriptions,
   type User,
   type InsertUser,
   type Institution,
@@ -101,6 +102,15 @@ export interface IStorage {
   
   // Guidance panel methods
   getGuidancePanelByCommunity(communityId: string): Promise<any | undefined>;
+  
+  // Commander methods
+  getSubgroupMembers(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>>;
+  getMemberStats(commanderId: string, month: number, year: number): Promise<Array<any>>;
+  
+  // Push notification methods
+  savePushSubscription(userId: string, subscription: any): Promise<void>;
+  removePushSubscription(userId: string): Promise<void>;
+  getAllPushSubscriptions(): Promise<Array<any>>;
   
   // Audit methods
   createAuditLog(log: any): Promise<void>;
@@ -836,6 +846,147 @@ export class DatabaseStorage implements IStorage {
       // Delete the imported user
       await tx.delete(users).where(eq(users.id, importedUserId));
     });
+  }
+
+  // Commander methods
+  async getSubgroupMembers(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>> {
+    const result = await db
+      .select({
+        id: users.id,
+        displayName: users.displayName,
+        email: users.email,
+      })
+      .from(users)
+      .innerJoin(memberships, eq(memberships.userId, users.id))
+      .innerJoin(subgroups, eq(subgroups.id, memberships.subgroupId))
+      .where(eq(subgroups.commanderId, commanderId));
+
+    return result;
+  }
+
+  async getMemberStats(commanderId: string, month: number, year: number): Promise<Array<any>> {
+    // Get subgroup members
+    const members = await this.getSubgroupMembers(commanderId);
+    
+    const memberStats = [];
+    
+    for (const member of members) {
+      // Get daily log for the member
+      const dailyLog = await this.getDailyLog(member.id, "default", month, year);
+      
+      if (dailyLog) {
+        // Calculate completion percentage
+        const dayStatus = dailyLog.dayStatus as { [discipline: string]: { [day: number]: string } };
+        const daysInMonth = new Date(year, month, 0).getDate();
+        
+        let totalCompletions = 0;
+        let totalPossible = 0;
+        let streak = 0;
+        
+        // Calculate stats for daily disciplines
+        const dailyDisciplines = ['bibleReading', 'fasting', 'morningIntimacy', 'midnightPrayer', 'meditation'];
+        
+        for (const discipline of dailyDisciplines) {
+          const disciplineStatus = dayStatus[discipline] || {};
+          
+          for (let day = 1; day <= daysInMonth; day++) {
+            totalPossible++;
+            const status = disciplineStatus[day];
+            if (status === 'Yes' || status === 'Partially') {
+              totalCompletions++;
+            }
+          }
+        }
+        
+        // Calculate current streak (consecutive days with any completion)
+        const today = new Date().getDate();
+        for (let day = today; day >= 1; day--) {
+          let hasAnyCompletion = false;
+          for (const discipline of dailyDisciplines) {
+            const disciplineStatus = dayStatus[discipline] || {};
+            const status = disciplineStatus[day];
+            if (status === 'Yes' || status === 'Partially') {
+              hasAnyCompletion = true;
+              break;
+            }
+          }
+          if (hasAnyCompletion) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+        
+        memberStats.push({
+          id: member.id,
+          displayName: member.displayName,
+          streak,
+          completionPercent: totalPossible > 0 ? Math.round((totalCompletions / totalPossible) * 100) : 0,
+          lastUpdated: dailyLog.updatedAt,
+          weeklyStats: {
+            thisWeek: 0, // Would need more complex calculation
+            lastWeek: 0  // Would need more complex calculation
+          }
+        });
+      } else {
+        memberStats.push({
+          id: member.id,
+          displayName: member.displayName,
+          streak: 0,
+          completionPercent: 0,
+          lastUpdated: new Date().toISOString(),
+          weeklyStats: {
+            thisWeek: 0,
+            lastWeek: 0
+          }
+        });
+      }
+    }
+    
+    return memberStats;
+  }
+
+  // Push notification methods
+  async savePushSubscription(userId: string, subscription: any): Promise<void> {
+    // First remove any existing subscription for this user
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
+    
+    // Add new subscription
+    await db.insert(pushSubscriptions).values({
+      userId,
+      endpoint: subscription.endpoint,
+      p256dhKey: subscription.keys.p256dh,
+      authKey: subscription.keys.auth,
+    });
+  }
+
+  async removePushSubscription(userId: string): Promise<void> {
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
+  }
+
+  async getAllPushSubscriptions(): Promise<Array<any>> {
+    const result = await db
+      .select({
+        userId: pushSubscriptions.userId,
+        endpoint: pushSubscriptions.endpoint,
+        p256dhKey: pushSubscriptions.p256dhKey,
+        authKey: pushSubscriptions.authKey,
+        displayName: users.displayName,
+      })
+      .from(pushSubscriptions)
+      .innerJoin(users, eq(users.id, pushSubscriptions.userId));
+
+    return result.map(sub => ({
+      userId: sub.userId,
+      displayName: sub.displayName,
+      subscription: {
+        endpoint: sub.endpoint,
+        keys: {
+          p256dh: sub.p256dhKey,
+          auth: sub.authKey,
+        }
+      }
+    }));
   }
 }
 

@@ -424,6 +424,93 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Commander routes
+  // Get subgroup members for a commander
+  app.get("/api/commanders/:commanderId/subgroup-members", requireAuth, async (req, res) => {
+    try {
+      const commanderId = req.params.commanderId;
+      
+      // Check if user is the commander or has admin role
+      if (req.user!.id !== commanderId) {
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
+        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+      }
+      
+      const members = await storage.getSubgroupMembers(commanderId);
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching subgroup members:", error);
+      res.status(500).json({ message: "Failed to fetch subgroup members" });
+    }
+  });
+
+  // Get member statistics for a commander
+  app.get("/api/commanders/:commanderId/member-stats", requireAuth, async (req, res) => {
+    try {
+      const commanderId = req.params.commanderId;
+      const month = parseInt(req.query.month as string) || new Date().getMonth() + 1;
+      const year = parseInt(req.query.year as string) || new Date().getFullYear();
+      
+      // Check if user is the commander or has admin role
+      if (req.user!.id !== commanderId) {
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
+        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+      }
+      
+      const stats = await storage.getMemberStats(commanderId, month, year);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching member stats:", error);
+      res.status(500).json({ message: "Failed to fetch member stats" });
+    }
+  });
+
+  // Push notification routes
+  // Subscribe to push notifications
+  app.post("/api/notifications/subscribe", requireAuth, async (req, res) => {
+    try {
+      const { endpoint, keys } = req.body;
+      
+      if (!endpoint || !keys?.p256dh || !keys?.auth) {
+        return res.status(400).json({ message: "Invalid subscription data" });
+      }
+      
+      await storage.savePushSubscription(req.user!.id, { endpoint, keys });
+      res.json({ message: "Subscription saved successfully" });
+    } catch (error) {
+      console.error("Error saving push subscription:", error);
+      res.status(500).json({ message: "Failed to save subscription" });
+    }
+  });
+
+  // Unsubscribe from push notifications
+  app.post("/api/notifications/unsubscribe", requireAuth, async (req, res) => {
+    try {
+      await storage.removePushSubscription(req.user!.id);
+      res.json({ message: "Unsubscribed successfully" });
+    } catch (error) {
+      console.error("Error removing push subscription:", error);
+      res.status(500).json({ message: "Failed to unsubscribe" });
+    }
+  });
+
+  // Send test notification
+  app.post("/api/notifications/test", requireAuth, async (req, res) => {
+    try {
+      // For now, just return success (would implement actual push sending in production)
+      res.json({ 
+        message: "Test notification sent! (Note: This is a demo - actual push notifications would be implemented with VAPID keys in production)" 
+      });
+    } catch (error) {
+      console.error("Error sending test notification:", error);
+      res.status(500).json({ message: "Failed to send test notification" });
+    }
+  });
+
   // Get community stats
   app.get("/api/communities/:id/stats", requireAuth, async (req, res) => {
     try {
