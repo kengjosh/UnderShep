@@ -91,6 +91,7 @@ export const userDisciplineTargets = pgTable("user_discipline_targets", {
   monthlyRetreat: text("monthly_retreat"),
   prayerWalk: text("prayer_walk"),
   evangelism: text("evangelism"),
+  completionOfNewTestament: text("completion_of_new_testament"),
   silenceHour: text("silence_hour"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

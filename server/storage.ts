@@ -471,6 +471,7 @@ export class DatabaseStorage implements IStorage {
         monthlyRetreat: userDisciplineTargets.monthlyRetreat,
         prayerWalk: userDisciplineTargets.prayerWalk,
         evangelism: userDisciplineTargets.evangelism,
+        completionOfNewTestament: userDisciplineTargets.completionOfNewTestament,
         silenceHour: userDisciplineTargets.silenceHour,
       })
       .from(users)
@@ -567,6 +568,9 @@ export class DatabaseStorage implements IStorage {
         }
         if (columnMapping.evangelism && rowData[columnMapping.evangelism]) {
           entries.evangelism = this.parseCSVDisciplineData(rowData[columnMapping.evangelism]);
+        }
+        if (columnMapping.completionOfNewTestament && rowData[columnMapping.completionOfNewTestament]) {
+          entries.completionOfNewTestament = this.parseCSVDisciplineData(rowData[columnMapping.completionOfNewTestament]);
         }
         if (columnMapping.silenceHour && rowData[columnMapping.silenceHour]) {
           entries.silenceHour = this.parseCSVDisciplineData(rowData[columnMapping.silenceHour]);

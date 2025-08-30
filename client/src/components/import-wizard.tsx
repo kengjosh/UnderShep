@@ -38,6 +38,7 @@ export default function ImportWizard() {
     { key: "monthlyRetreat", label: "1 Day Monthly Retreat", required: false, description: "Monthly retreat participation tracking" },
     { key: "prayerWalk", label: "Prayer Walk", required: false, description: "Prayer walk discipline tracking" },
     { key: "evangelism", label: "Evangelism", required: false, description: "Evangelism activity tracking" },
+    { key: "completionOfNewTestament", label: "Completion of New Testament", required: false, description: "New Testament completion tracking" },
     { key: "silenceHour", label: "1 Hr of Silence", required: false, description: "One hour of silence discipline tracking" }
   ];
 
