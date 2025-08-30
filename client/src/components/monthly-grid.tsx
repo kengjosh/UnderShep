@@ -53,7 +53,7 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log"] 
+        queryKey: ["/api/communities/default/daily-log", { month, year }] 
       });
     },
   });
