@@ -570,8 +570,22 @@ export class DatabaseStorage implements IStorage {
         }
         
         if (!user) {
-          errors.push(`Row ${i + 1}: User not found: ${userEmail || displayName}`);
-          continue;
+          // Create user if they don't exist
+          try {
+            const email = userEmail || `${displayName?.toLowerCase().replace(/\s+/g, '.')}@imported.waymark`;
+            const password = Math.random().toString(36).slice(-12); // Random password for imported users
+            
+            user = await this.createUser({
+              email: email,
+              password: password, // This will be hashed by the createUser method
+              displayName: displayName || userEmail || 'Imported User'
+            });
+            
+            console.log(`Row ${i + 1} - Created new user: ${user.email} (${user.displayName})`);
+          } catch (createError) {
+            errors.push(`Row ${i + 1}: Failed to create user: ${userEmail || displayName} - ${createError}`);
+            continue;
+          }
         }
         
         console.log(`Row ${i + 1} - Found user: ${user.email} (${user.displayName})`)
