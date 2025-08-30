@@ -1,6 +1,8 @@
 import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
 import MobileNav from "@/components/mobile-nav";
+import MemberManagement from "@/components/member-management";
+import TransitionGuide from "@/components/transition-guide";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +48,9 @@ export default function Admin() {
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
+              {/* Transition Guide */}
+              <TransitionGuide />
+              
               {/* Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <Card>
@@ -145,27 +150,7 @@ export default function Admin() {
             </TabsContent>
 
             <TabsContent value="members" className="space-y-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Community Members</CardTitle>
-                  <Button>
-                    <Users className="mr-2 h-4 w-4" />
-                    Invite Member
-                  </Button>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center py-12">
-                    <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Member Management</h3>
-                    <p className="text-muted-foreground mb-4">
-                      View and manage all community members, assign roles, and track progress.
-                    </p>
-                    <Button>
-                      View All Members
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <MemberManagement />
             </TabsContent>
 
             <TabsContent value="subgroups" className="space-y-4">

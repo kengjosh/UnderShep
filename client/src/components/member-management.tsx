@@ -1,0 +1,257 @@
+import React, { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { UserCheck, Download, Upload, AlertCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const roleOptions = [
+  { value: "Member", label: "Member", description: "Basic community member" },
+  { value: "Commander", label: "Commander", description: "Leads subgroups, mentors members" },
+  { value: "CommunityModerator", label: "Community Moderator", description: "Manages community settings" },
+  { value: "InstitutionAdmin", label: "Institution Admin", description: "Manages multiple communities" },
+  { value: "SuperAdmin", label: "Super Admin", description: "System-wide administration" }
+];
+
+export default function MemberManagement() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // Get community members with roles
+  const { data: communityMembers, isLoading } = useQuery<any[]>({
+    queryKey: ["/api/communities/default/members"],
+  });
+
+  // Update role mutation
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: string }) => {
+      const res = await apiRequest("PATCH", `/api/users/${userId}/role`, { role: newRole });
+      return await res.json();
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      toast({
+        title: "Role Updated",
+        description: `Successfully updated role to ${variables.newRole}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Update Role", 
+        description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Export data mutation
+  const exportMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("GET", "/api/export/csv");
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      // Convert to CSV format and download
+      const csvContent = convertToCSV(data);
+      downloadCSV(csvContent, "waymark_members_export.csv");
+      toast({
+        title: "Export Successful",
+        description: "Member data exported to CSV file",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Export Failed",
+        description: "Failed to export member data",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const convertToCSV = (data: any[]) => {
+    if (!data || data.length === 0) return "";
+    
+    const headers = ["Display Name", "Email", "Role", "Bible Reading", "Fasting", "Morning Intimacy", "Midnight Prayer", "Meditation"];
+    const rows = data.map(row => [
+      row.displayName || "",
+      row.email || "",
+      row.role || "Member",
+      row.bibleReading || "",
+      row.fasting || "",
+      row.morningIntimacy || "",
+      row.midnightPrayer || "",
+      row.meditation || ""
+    ]);
+    
+    return [headers, ...rows].map(row => 
+      row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(",")
+    ).join("\n");
+  };
+
+  const downloadCSV = (content: string, filename: string) => {
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", filename);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  // Check if user has admin permissions
+  const hasAdminAccess = user && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(user.role);
+
+  if (!hasAdminAccess) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Access Denied</h3>
+          <p className="text-muted-foreground">You need administrator permissions to manage member roles.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const filteredMembers = communityMembers?.filter(member => 
+    member.displayName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    member.email.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
+
+  return (
+    <div className="space-y-6">
+      {/* Quick Actions */}
+      <div className="grid md:grid-cols-3 gap-4">
+        <Card className="border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950">
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <UserCheck className="w-8 h-8 text-blue-600" />
+              <div>
+                <p className="text-sm font-medium">Total Members</p>
+                <p className="text-2xl font-bold text-blue-600">{communityMembers?.length || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950">
+          <CardContent className="p-4">
+            <Button 
+              className="w-full" 
+              data-testid="button-export-data"
+              onClick={() => exportMutation.mutate()}
+              disabled={exportMutation.isPending}
+            >
+              {exportMutation.isPending ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
+              Export to CSV
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
+          <CardContent className="p-4">
+            <p className="text-sm text-orange-800 dark:text-orange-200 font-medium">Google Sheets Transition</p>
+            <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">All members can login with their email and password "password123"</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Member Role Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center">
+              <UserCheck className="w-6 h-6 mr-3 text-primary" />
+              Member Role Management
+            </div>
+            <Input
+              placeholder="Search members..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-64"
+              data-testid="input-search-members"
+            />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+              <p className="text-muted-foreground mt-2">Loading members...</p>
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {filteredMembers.map((member: any) => (
+                <div key={member.id} className="flex items-center justify-between p-4 bg-gradient-to-br from-muted/30 to-muted/10 rounded-xl border border-border/30">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                      <span className="font-semibold text-primary text-sm">
+                        {member.displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">{member.displayName}</h3>
+                      <p className="text-sm text-muted-foreground">{member.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Badge 
+                      variant={member.role === 'Member' ? 'secondary' : 'default'}
+                      className={
+                        member.role === 'SuperAdmin' ? 'bg-red-100 text-red-800' :
+                        member.role === 'InstitutionAdmin' ? 'bg-purple-100 text-purple-800' :
+                        member.role === 'CommunityModerator' ? 'bg-blue-100 text-blue-800' :
+                        member.role === 'Commander' ? 'bg-green-100 text-green-800' :
+                        'bg-gray-100 text-gray-800'
+                      }
+                    >
+                      {member.role}
+                    </Badge>
+                    <Select
+                      value={member.role}
+                      onValueChange={(newRole) => updateRoleMutation.mutate({ userId: member.id, newRole })}
+                      disabled={updateRoleMutation.isPending}
+                    >
+                      <SelectTrigger className="w-48" data-testid={`select-role-${member.id}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roleOptions.map((role) => (
+                          <SelectItem key={role.value} value={role.value}>
+                            <div>
+                              <div className="font-medium">{role.label}</div>
+                              <div className="text-xs text-muted-foreground">{role.description}</div>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))}
+              {filteredMembers.length === 0 && (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">No members found matching your search.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

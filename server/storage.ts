@@ -39,7 +39,7 @@ import { pool } from "./db";
 const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
-  sessionStore: connectPg.PostgresSessionStore;
+  sessionStore: session.SessionStore;
   
   // User methods
   getUser(id: string): Promise<User | undefined>;
@@ -78,6 +78,10 @@ export interface IStorage {
   createOrUpdateUserDisciplineTargets(targets: InsertUserDisciplineTarget): Promise<UserDisciplineTarget>;
   getUserDisciplineTargets(userId: string, communityId?: string): Promise<UserDisciplineTarget | undefined>;
   
+  // Admin methods
+  updateUserRole(userId: string, role: string): Promise<Membership | undefined>;
+  getExportData(): Promise<any>;
+  
   // Question methods
   createQuestion(question: InsertQuestion): Promise<Question>;
   getQuestionsByCommander(commanderId: string): Promise<Question[]>;
@@ -100,7 +104,7 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: connectPg.PostgresSessionStore;
+  sessionStore: session.SessionStore;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({ 
@@ -129,7 +133,7 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values({
         email: insertUser.email,
-        passwordHash: insertUser.passwordHash,
+        passwordHash: insertUser.password, // Map password to passwordHash
         displayName: insertUser.displayName,
       })
       .returning();
@@ -404,6 +408,38 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return targets || undefined;
+  }
+
+  async updateUserRole(userId: string, role: string): Promise<Membership | undefined> {
+    const [updated] = await db
+      .update(memberships)
+      .set({ 
+        role: role as any
+      })
+      .where(eq(memberships.userId, userId))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getExportData(): Promise<any> {
+    // Get all users with their roles and discipline targets
+    const exportData = await db
+      .select({
+        displayName: users.displayName,
+        email: users.email,
+        role: memberships.role,
+        bibleReading: userDisciplineTargets.bibleReading,
+        fasting: userDisciplineTargets.fasting,
+        morningIntimacy: userDisciplineTargets.morningIntimacy,
+        midnightPrayer: userDisciplineTargets.midnightPrayer,
+        meditation: userDisciplineTargets.meditation,
+      })
+      .from(users)
+      .leftJoin(memberships, eq(users.id, memberships.userId))
+      .leftJoin(userDisciplineTargets, eq(users.id, userDisciplineTargets.userId))
+      .orderBy(users.displayName);
+
+    return exportData;
   }
 }
 

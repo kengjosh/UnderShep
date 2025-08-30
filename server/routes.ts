@@ -310,6 +310,60 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update user role (admin only)
+  app.patch("/api/users/:userId/role", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { role } = req.body;
+      const validRoles = ['Member', 'Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'];
+      
+      if (!validRoles.includes(role)) {
+        return res.status(400).json({ message: "Invalid role" });
+      }
+
+      const updated = await storage.updateUserRole(req.params.userId, role);
+      
+      if (updated) {
+        // Create audit log
+        await storage.createAuditLog({
+          actorId: req.user!.id,
+          communityId: 'default',
+          entity: "membership",
+          entityId: updated.id,
+          action: "update",
+          diff: { role: role },
+        });
+        
+        res.json(updated);
+      } else {
+        res.status(404).json({ message: "User membership not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update role" });
+    }
+  });
+
+  // Export data to CSV format (for Google Sheets import)
+  app.get("/api/export/csv", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const exportData = await storage.getExportData();
+      res.json(exportData);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
