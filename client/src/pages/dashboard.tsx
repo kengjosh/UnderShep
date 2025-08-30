@@ -165,6 +165,9 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-7xl mx-auto p-6 space-y-6">
             
+            {/* Community Guidelines - First Thing You See */}
+            <GuidancePanel />
+            
             {/* User Discipline Targets */}
             {disciplineTargets && (
               <Card className="border-0 shadow-xl bg-gradient-to-br from-primary/5 via-card to-secondary/5 backdrop-blur-sm">
@@ -329,11 +332,6 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-
-            {/* Community Guidelines */}
-            <div className="mb-6">
-              <GuidancePanel />
             </div>
 
             {/* Community Progress */}
