@@ -56,10 +56,12 @@ export default function Tracking() {
     { value: 12, label: "December" },
   ];
 
+  const currentYear = new Date().getFullYear();
   const years = [
-    { value: 2024, label: "2024" },
-    { value: 2023, label: "2023" },
-    { value: 2022, label: "2022" },
+    { value: currentYear, label: currentYear.toString() },
+    { value: currentYear - 1, label: (currentYear - 1).toString() },
+    { value: currentYear - 2, label: (currentYear - 2).toString() },
+    { value: currentYear - 3, label: (currentYear - 3).toString() },
   ];
 
   return (
