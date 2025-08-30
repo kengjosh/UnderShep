@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import logoImage from "@assets/IMG_7728_1756550323597.png";
+import logoImage from "@assets/image_1756555779919.png";
 
 export default function CommunityAccess() {
   const { user } = useAuth();
