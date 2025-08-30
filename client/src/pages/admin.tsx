@@ -1,4 +1,6 @@
+import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,9 +8,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Shield, Settings, BarChart3 } from "lucide-react";
 
 export default function Admin() {
+  const isMobile = useIsMobile();
+  
   return (
     <div className="min-h-screen flex bg-background">
-      <Sidebar />
+      {/* Mobile Navigation */}
+      {isMobile && <MobileNav />}
+      
+      {/* Desktop Sidebar */}
+      {!isMobile && <Sidebar />}
       
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}

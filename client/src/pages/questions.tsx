@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import QuestionModal from "@/components/question-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Questions() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   // Get user's sent questions
   const { data: sentQuestions, isLoading: loadingSent } = useQuery({
@@ -62,7 +65,11 @@ export default function Questions() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      <Sidebar />
+      {/* Mobile Navigation */}
+      {isMobile && <MobileNav />}
+      
+      {/* Desktop Sidebar */}
+      {!isMobile && <Sidebar />}
       
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}

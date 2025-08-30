@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import GuidancePanel from "@/components/guidance-panel";
 import MonthlyGrid from "@/components/monthly-grid";
 import QuestionModal from "@/components/question-modal";
@@ -15,6 +17,7 @@ export default function Dashboard() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
+  const isMobile = useIsMobile();
 
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth() + 1;
@@ -68,7 +71,11 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-primary/5">
-      <Sidebar />
+      {/* Mobile Navigation */}
+      {isMobile && <MobileNav />}
+      
+      {/* Desktop Sidebar */}
+      {!isMobile && <Sidebar />}
       
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}

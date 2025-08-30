@@ -25,20 +25,29 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
 
   const updateStatusMutation = useMutation({
     mutationFn: async (status: string) => {
-      // Create proper daily log data with required fields
-      const currentLog = {
+      // Get existing daily log to merge with current data
+      const existingRes = await apiRequest("GET", `/api/communities/default/daily-log?month=${currentMonth}&year=${currentYear}`);
+      const existingLog = await existingRes.json();
+      
+      // Merge new status with existing dayStatus data
+      const currentDayStatus = existingLog?.dayStatus || {};
+      const disciplineStatus = currentDayStatus[discipline] || {};
+      
+      const updatedLog = {
         communityId: "default",
         month: currentMonth,
         year: currentYear,
-        entries: {},
+        entries: existingLog?.entries || {},
         dayStatus: {
+          ...currentDayStatus,
           [discipline]: {
+            ...disciplineStatus,
             [day]: status
           }
         }
       };
 
-      const res = await apiRequest("POST", "/api/communities/default/daily-log", currentLog);
+      const res = await apiRequest("POST", "/api/communities/default/daily-log", updatedLog);
       return await res.json();
     },
     onSuccess: () => {

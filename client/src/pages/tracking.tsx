@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import MonthlyGrid from "@/components/monthly-grid";
 import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +12,7 @@ export default function Tracking() {
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const isMobile = useIsMobile();
 
   const onCellClick = (discipline: string, day: number) => {
     setSelectedDay({ discipline, day });
@@ -39,7 +42,11 @@ export default function Tracking() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      <Sidebar />
+      {/* Mobile Navigation */}
+      {isMobile && <MobileNav />}
+      
+      {/* Desktop Sidebar */}
+      {!isMobile && <Sidebar />}
       
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}

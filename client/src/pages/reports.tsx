@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import { BarChart, TrendingUp, TrendingDown, BookOpen, Heart, Star, Moon, Leaf, Calendar } from "lucide-react";
 
 export default function Reports() {
+  const isMobile = useIsMobile();
   const { data: user } = useQuery({
     queryKey: ["/api/user"]
   });
@@ -30,7 +33,11 @@ export default function Reports() {
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-background to-muted/20">
-      <Sidebar />
+      {/* Mobile Navigation */}
+      {isMobile && <MobileNav />}
+      
+      {/* Desktop Sidebar */}
+      {!isMobile && <Sidebar />}
       
       <main className="flex-1 overflow-y-auto">
         <div className="max-w-7xl mx-auto p-8 space-y-8">
