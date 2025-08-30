@@ -25,8 +25,9 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
 
   const updateStatusMutation = useMutation({
     mutationFn: async (status: string) => {
-      // Get current log to merge with
+      // Create proper daily log data with required fields
       const currentLog = {
+        communityId: "default",
         month: currentMonth,
         year: currentYear,
         entries: {},

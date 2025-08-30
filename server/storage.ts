@@ -119,7 +119,11 @@ export class DatabaseStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(insertUser)
+      .values({
+        email: insertUser.email,
+        passwordHash: insertUser.passwordHash,
+        displayName: insertUser.displayName,
+      })
       .returning();
     return user;
   }

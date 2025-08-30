@@ -63,14 +63,14 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
   };
 
   const getDayStatus = (discipline: string, day: number) => {
-    if (!dailyLog || typeof dailyLog !== 'object') return "Blank";
+    if (!dailyLog) return "Blank";
     
-    // Handle case where dayStatus might not exist
-    const dayStatus = dailyLog.dayStatus as any;
-    if (!dayStatus || typeof dayStatus !== 'object') return "Blank";
+    // Type guard to check if dailyLog has dayStatus property
+    const logWithStatus = dailyLog as { dayStatus?: { [key: string]: { [key: number]: string } } };
+    if (!logWithStatus.dayStatus) return "Blank";
     
-    const disciplineStatus = dayStatus[discipline];
-    if (!disciplineStatus || typeof disciplineStatus !== 'object') return "Blank";
+    const disciplineStatus = logWithStatus.dayStatus[discipline];
+    if (!disciplineStatus) return "Blank";
     
     return disciplineStatus[day] || "Blank";
   };
