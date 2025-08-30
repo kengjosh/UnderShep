@@ -611,13 +611,38 @@ export class DatabaseStorage implements IStorage {
 
         // Create or update daily log
         if (Object.keys(entries).length > 0) {
+          // Build dayStatus from entries for the MonthlyGrid
+          const dayStatus: any = {};
+          Object.keys(entries).forEach(discipline => {
+            const entryData = entries[discipline];
+            if (entryData && typeof entryData === 'object') {
+              // Check if it has daily data (numbered keys)
+              const hasDaily = Object.keys(entryData).some(key => !isNaN(parseInt(key)));
+              if (hasDaily) {
+                dayStatus[discipline] = {};
+                Object.keys(entryData).forEach(key => {
+                  if (!isNaN(parseInt(key))) {
+                    // Convert true/false to Yes/No for MonthlyGrid
+                    if (entryData[key] === true || entryData[key] === '1' || entryData[key] === 'Yes') {
+                      dayStatus[discipline][key] = 'Yes';
+                    } else if (entryData[key] === false || entryData[key] === '0' || entryData[key] === 'No') {
+                      dayStatus[discipline][key] = 'No';
+                    } else if (entryData[key]) {
+                      dayStatus[discipline][key] = entryData[key];
+                    }
+                  }
+                });
+              }
+            }
+          });
+
           await this.createOrUpdateDailyLog({
             userId: user.id,
             communityId: 'default',
             month,
             year,
             entries,
-            dayStatus: 'completed'
+            dayStatus: Object.keys(dayStatus).length > 0 ? dayStatus : {}
           });
           importedCount++;
         }

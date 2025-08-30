@@ -20,6 +20,13 @@ const disciplines = [
   { key: "midnightPrayer", label: "Midnight Prayer" },
   { key: "fasting", label: "Fasting" },
   { key: "meditation", label: "Meditation" },
+  { key: "worship", label: "Worship" },
+  { key: "evangelism", label: "Evangelism" },
+  { key: "fellowship", label: "Fellowship" },
+  { key: "service", label: "Service" },
+  { key: "abstinence", label: "Abstinence" },
+  { key: "confession", label: "Confession" },
+  { key: "completionOfNewTestament", label: "Completion of New Testament" },
 ];
 
 const statusClasses = {
