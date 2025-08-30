@@ -10,7 +10,6 @@ import DayStatusModal from "@/components/day-status-modal";
 import GuidancePanel from "@/components/guidance-panel";
 import SimplifiedTracking from "@/components/simplified-tracking";
 import CommanderStats from "@/components/commander-stats";
-import NotificationSettings from "@/components/notification-settings";
 import { apiRequest } from "@/lib/queryClient";
 import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -274,9 +273,6 @@ export default function Dashboard() {
 
             {/* Side Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              
-              {/* Notification Settings */}
-              <NotificationSettings />
               
               {/* Questions Section */}
               <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">

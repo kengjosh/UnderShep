@@ -272,6 +272,33 @@ export default function Tracking() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Update Monthly Plan */}
+              {canEdit && (
+                <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-bold flex items-center">
+                      <Target className="w-6 h-6 mr-3 text-primary" />
+                      Update Monthly Plan
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">Set your monthly targets and discipline goals</p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowTargetsModal(true)}
+                        data-testid="update-targets"
+                        className="w-full"
+                      >
+                        <Target className="w-4 h-4 mr-2" />
+                        Update Monthly Targets
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
 
