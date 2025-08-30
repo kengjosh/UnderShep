@@ -393,6 +393,62 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Import CSV data from Google Sheets
+  app.post("/api/import/csv", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { csvData, columnMapping, importMonth, importYear } = req.body;
+
+      if (!csvData || !columnMapping || !importMonth || !importYear) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      const result = await storage.importCSVData(csvData, columnMapping, parseInt(importMonth), parseInt(importYear));
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: 'default',
+        entity: "dailyLog",
+        entityId: "bulk_import",
+        action: "create",
+        diff: { importedCount: result.importedCount, month: importMonth, year: importYear },
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error('CSV import error:', error);
+      res.status(500).json({ message: "Failed to import CSV data" });
+    }
+  });
+
+  // Preview CSV data before import
+  app.post("/api/import/csv/preview", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { csvData } = req.body;
+      if (!csvData) {
+        return res.status(400).json({ message: "CSV data is required" });
+      }
+
+      const preview = await storage.previewCSVData(csvData);
+      res.json(preview);
+    } catch (error) {
+      console.error('CSV preview error:', error);
+      res.status(500).json({ message: "Failed to preview CSV data" });
+    }
+  });
+
   // Export data to CSV format (for Google Sheets import)
   app.get("/api/export/csv", requireAuth, async (req, res) => {
     try {

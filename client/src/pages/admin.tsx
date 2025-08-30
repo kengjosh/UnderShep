@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Header from "@/components/header";
 import MemberManagement from "@/components/member-management";
+import ImportWizard from "@/components/import-wizard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload } from "lucide-react";
 
 export default function Admin() {
   const [isEditingCommunity, setIsEditingCommunity] = useState(false);
@@ -99,6 +100,7 @@ export default function Admin() {
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="community">Community Settings</TabsTrigger>
               <TabsTrigger value="members">Members</TabsTrigger>
+              <TabsTrigger value="import">Data Import</TabsTrigger>
               <TabsTrigger value="subgroups">Subgroups</TabsTrigger>
               <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>
               <TabsTrigger value="reports">Reports</TabsTrigger>
@@ -323,6 +325,23 @@ export default function Admin() {
 
             <TabsContent value="members" className="space-y-4">
               <MemberManagement />
+            </TabsContent>
+
+            <TabsContent value="import" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Upload className="mr-3 h-6 w-6 text-primary" />
+                    CSV Data Import from Google Sheets
+                  </CardTitle>
+                  <p className="text-muted-foreground">
+                    Import historical accountability data from your Google Sheets to preserve member progress and maintain continuity.
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <ImportWizard />
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="subgroups" className="space-y-4">

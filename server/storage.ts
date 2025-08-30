@@ -336,7 +336,7 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)
-      .values(insertQuestion)
+      .values([insertQuestion])
       .returning();
     return question;
   }
@@ -475,6 +475,147 @@ export class DatabaseStorage implements IStorage {
       .orderBy(users.displayName);
 
     return exportData;
+  }
+
+  async previewCSVData(csvData: string): Promise<{ headers: string[], preview: any[], totalRows: number }> {
+    const lines = csvData.trim().split('\n');
+    if (lines.length < 2) {
+      throw new Error('CSV must have at least a header row and one data row');
+    }
+
+    const headers = this.parseCSVRow(lines[0]);
+    const preview = lines.slice(1, 6).map(line => {
+      const values = this.parseCSVRow(line);
+      const row: any = {};
+      headers.forEach((header, index) => {
+        row[header] = values[index] || '';
+      });
+      return row;
+    });
+
+    return {
+      headers,
+      preview,
+      totalRows: lines.length - 1
+    };
+  }
+
+  async importCSVData(csvData: string, columnMapping: any, month: number, year: number): Promise<{ importedCount: number, errors: string[] }> {
+    const lines = csvData.trim().split('\n');
+    if (lines.length < 2) {
+      throw new Error('CSV must have at least a header row and one data row');
+    }
+
+    const headers = this.parseCSVRow(lines[0]);
+    const errors: string[] = [];
+    let importedCount = 0;
+
+    // Process each row
+    for (let i = 1; i < lines.length; i++) {
+      try {
+        const values = this.parseCSVRow(lines[i]);
+        const rowData: any = {};
+        
+        headers.forEach((header, index) => {
+          rowData[header] = values[index] || '';
+        });
+
+        // Map user by email or display name
+        const userEmail = rowData[columnMapping.email] || rowData[columnMapping.displayName];
+        if (!userEmail) {
+          errors.push(`Row ${i + 1}: No email or display name found`);
+          continue;
+        }
+
+        const user = await this.getUserByUsername(userEmail);
+        if (!user) {
+          errors.push(`Row ${i + 1}: User not found: ${userEmail}`);
+          continue;
+        }
+
+        // Map discipline data
+        const entries: any = {};
+        if (columnMapping.bibleReading && rowData[columnMapping.bibleReading]) {
+          entries.bibleReading = this.parseCSVDisciplineData(rowData[columnMapping.bibleReading]);
+        }
+        if (columnMapping.fasting && rowData[columnMapping.fasting]) {
+          entries.fasting = this.parseCSVDisciplineData(rowData[columnMapping.fasting]);
+        }
+        if (columnMapping.morningIntimacy && rowData[columnMapping.morningIntimacy]) {
+          entries.morningIntimacy = this.parseCSVDisciplineData(rowData[columnMapping.morningIntimacy]);
+        }
+        if (columnMapping.midnightPrayer && rowData[columnMapping.midnightPrayer]) {
+          entries.midnightPrayer = this.parseCSVDisciplineData(rowData[columnMapping.midnightPrayer]);
+        }
+        if (columnMapping.meditation && rowData[columnMapping.meditation]) {
+          entries.meditation = this.parseCSVDisciplineData(rowData[columnMapping.meditation]);
+        }
+
+        // Create or update daily log
+        if (Object.keys(entries).length > 0) {
+          await this.createOrUpdateDailyLog({
+            userId: user.id,
+            communityId: 'default',
+            month,
+            year,
+            entries,
+            dayStatus: 'completed'
+          });
+          importedCount++;
+        }
+      } catch (error) {
+        errors.push(`Row ${i + 1}: ${error}`);
+      }
+    }
+
+    return { importedCount, errors };
+  }
+
+  private parseCSVRow(row: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < row.length; i++) {
+      const char = row[i];
+      
+      if (char === '"') {
+        if (inQuotes && row[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    
+    result.push(current.trim());
+    return result;
+  }
+
+  private parseCSVDisciplineData(data: string): any {
+    // Handle different formats: "1,1,0,1..." or "YYYY" or object format
+    if (!data || data.trim() === '') return {};
+    
+    // If it's a comma-separated list of days (Google Sheets format)
+    if (data.includes(',')) {
+      const days = data.split(',').map(d => d.trim());
+      const result: any = {};
+      days.forEach((day, index) => {
+        if (day === '1' || day.toLowerCase() === 'y' || day.toLowerCase() === 'yes') {
+          result[(index + 1).toString()] = true;
+        }
+      });
+      return result;
+    }
+    
+    // If it's a single value (frequency or target)
+    return { target: data.trim() };
   }
 }
 
