@@ -9,6 +9,8 @@ interface MonthlyGridProps {
   month: number;
   year: number;
   onCellClick?: (discipline: string, day: number) => void;
+  isLocked?: boolean;
+  canEdit?: boolean;
 }
 
 const disciplines = [
@@ -37,7 +39,7 @@ const statusLabels = {
   Blank: "-",
 };
 
-export default function MonthlyGrid({ month, year, onCellClick }: MonthlyGridProps) {
+export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true }: MonthlyGridProps) {
   // Get current user's daily log
   const { data: dailyLog, isLoading } = useQuery({
     queryKey: ["/api/communities/default/daily-log", { month, year }],
@@ -61,13 +63,14 @@ export default function MonthlyGrid({ month, year, onCellClick }: MonthlyGridPro
   };
 
   const getDayStatus = (discipline: string, day: number) => {
-    if (!dailyLog?.dayStatus) return "Blank";
-    const disciplineStatus = dailyLog.dayStatus[discipline];
+    if (!dailyLog || typeof dailyLog !== 'object' || !dailyLog.dayStatus) return "Blank";
+    const disciplineStatus = (dailyLog.dayStatus as any)[discipline];
     if (!disciplineStatus) return "Blank";
     return disciplineStatus[day] || "Blank";
   };
 
   const handleCellClick = (discipline: string, day: number) => {
+    if (isLocked || !canEdit) return;
     if (onCellClick) {
       onCellClick(discipline, day);
     }
@@ -100,9 +103,19 @@ export default function MonthlyGrid({ month, year, onCellClick }: MonthlyGridPro
             })} Progress
           </CardTitle>
           <div className="flex items-center space-x-4">
-            <Button data-testid="button-todays-entry">
-              Today's Entry
-            </Button>
+            {isLocked && (
+              <div className="flex items-center space-x-2 text-red-600">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span className="text-sm font-medium">Sheet Locked</span>
+              </div>
+            )}
+            {!isLocked && canEdit && (
+              <Button data-testid="button-todays-entry">
+                Today's Entry
+              </Button>
+            )}
           </div>
         </div>
         
@@ -160,7 +173,7 @@ export default function MonthlyGrid({ month, year, onCellClick }: MonthlyGridPro
                     return (
                       <td key={day} className="text-center p-1">
                         <div
-                          className={`grid-cell mx-auto rounded border cursor-pointer ${statusClass} hover:opacity-80 transition-opacity`}
+                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:opacity-80'} ${statusClass} transition-opacity`}
                           onClick={() => handleCellClick(discipline.key, day)}
                           data-testid={`cell-${discipline.key}-${day}`}
                         >

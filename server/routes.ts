@@ -26,6 +26,66 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get community information
+  app.get("/api/communities/:id", requireAuth, async (req, res) => {
+    try {
+      const community = await storage.getCommunityById(req.params.id);
+      if (!community) {
+        return res.status(404).json({ message: "Community not found" });
+      }
+      res.json(community);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch community" });
+    }
+  });
+
+  // Get current user's community info
+  app.get("/api/communities/info", requireAuth, async (req, res) => {
+    try {
+      // Get user's first membership
+      const memberships = await storage.getUserMemberships(req.user!.id);
+      if (!memberships || memberships.length === 0) {
+        return res.json({ isProgressLocked: false }); // Default community with no lock
+      }
+      
+      const community = await storage.getCommunityById(memberships[0].communityId);
+      if (!community) {
+        return res.json({ isProgressLocked: false });
+      }
+      
+      res.json(community);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch community info" });
+    }
+  });
+
+  // Toggle progress lock (admin only)
+  app.patch("/api/communities/:id/toggle-lock", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin role
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const community = await storage.toggleCommunityProgressLock(req.params.id);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: req.params.id,
+        entity: "community",
+        entityId: req.params.id,
+        action: "update",
+        diff: { isProgressLocked: community.isProgressLocked },
+      });
+      
+      res.json(community);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to toggle lock status" });
+    }
+  });
+
   // Get discipline templates for a community
   app.get("/api/communities/:id/discipline-templates", requireAuth, async (req, res) => {
     try {

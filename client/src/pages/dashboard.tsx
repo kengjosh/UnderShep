@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import Sidebar from "@/components/sidebar";
 import GuidancePanel from "@/components/guidance-panel";
 import MonthlyGrid from "@/components/monthly-grid";
@@ -8,7 +9,7 @@ import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle, Users } from "lucide-react";
+import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle, Users, Lock, Unlock } from "lucide-react";
 
 export default function Dashboard() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
@@ -32,6 +33,27 @@ export default function Dashboard() {
   // Get user's meetings
   const { data: meetings } = useQuery({
     queryKey: ["/api/meetings"],
+  });
+
+  // Get user data with role information
+  const { data: user } = useQuery({
+    queryKey: ["/api/user"],
+  });
+
+  // Get community info with lock status - using membership to find community
+  const { data: community } = useQuery({
+    queryKey: ["/api/communities/info"],
+  });
+
+  // Toggle lock mutation for admins
+  const toggleLockMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PATCH", "/api/communities/default/toggle-lock");
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/info"] });
+    },
   });
 
   const onCellClick = (discipline: string, day: number) => {
@@ -130,11 +152,50 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
+          {/* Admin Controls - Show for admins only */}
+          {user && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(user.role) && (
+            <Card className="border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950">
+              <CardHeader>
+                <CardTitle className="text-yellow-800 dark:text-yellow-200 flex items-center">
+                  {community?.isProgressLocked ? <Lock className="w-5 h-5 mr-2" /> : <Unlock className="w-5 h-5 mr-2" />}
+                  Admin Controls
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">Progress Sheet Status</p>
+                    <p className="text-xs text-muted-foreground">
+                      {community?.isProgressLocked ? 'Locked - Members cannot edit progress' : 'Unlocked - Members can edit progress'}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => toggleLockMutation.mutate()}
+                    disabled={toggleLockMutation.isPending}
+                    variant={community?.isProgressLocked ? "destructive" : "default"}
+                    data-testid="button-toggle-lock"
+                  >
+                    {toggleLockMutation.isPending ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    ) : community?.isProgressLocked ? (
+                      <Unlock className="w-4 h-4 mr-2" />
+                    ) : (
+                      <Lock className="w-4 h-4 mr-2" />
+                    )}
+                    {community?.isProgressLocked ? 'Unlock Sheet' : 'Lock Sheet'}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Monthly Tracking Grid */}
           <MonthlyGrid 
             month={currentMonth}
             year={currentYear}
             onCellClick={onCellClick}
+            isLocked={community?.isProgressLocked || false}
+            canEdit={!community?.isProgressLocked}
           />
 
           {/* Quick Actions & Recent Activity */}

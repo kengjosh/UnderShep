@@ -51,7 +51,9 @@ export interface IStorage {
   // Community methods
   createCommunity(community: InsertCommunity): Promise<Community>;
   getCommunity(id: string): Promise<Community | undefined>;
+  getCommunityById(id: string): Promise<Community | undefined>;
   getCommunitiesByInstitution(institutionId: string): Promise<Community[]>;
+  toggleCommunityProgressLock(id: string): Promise<Community>;
   
   // Subgroup methods
   createSubgroup(subgroup: InsertSubgroup): Promise<Subgroup>;
@@ -62,6 +64,7 @@ export interface IStorage {
   createMembership(membership: InsertMembership): Promise<Membership>;
   getUserMemberships(userId: string): Promise<Membership[]>;
   getCommunityMemberships(communityId: string): Promise<Membership[]>;
+  getUserMembershipInCommunity(userId: string, communityId: string): Promise<Membership | undefined>;
   
   // Daily log methods
   createOrUpdateDailyLog(dailyLog: InsertDailyLog): Promise<DailyLog>;
@@ -147,8 +150,32 @@ export class DatabaseStorage implements IStorage {
     return community || undefined;
   }
 
+  async getCommunityById(id: string): Promise<Community | undefined> {
+    const [community] = await db.select().from(communities).where(eq(communities.id, id));
+    return community || undefined;
+  }
+
   async getCommunitiesByInstitution(institutionId: string): Promise<Community[]> {
     return await db.select().from(communities).where(eq(communities.institutionId, institutionId));
+  }
+
+  async toggleCommunityProgressLock(id: string): Promise<Community> {
+    // First get the current state
+    const current = await this.getCommunityById(id);
+    if (!current) {
+      throw new Error("Community not found");
+    }
+
+    // Toggle the lock state
+    const [updated] = await db
+      .update(communities)
+      .set({
+        isProgressLocked: !current.isProgressLocked,
+      })
+      .where(eq(communities.id, id))
+      .returning();
+    
+    return updated;
   }
 
   async createSubgroup(insertSubgroup: InsertSubgroup): Promise<Subgroup> {
@@ -182,6 +209,19 @@ export class DatabaseStorage implements IStorage {
 
   async getCommunityMemberships(communityId: string): Promise<Membership[]> {
     return await db.select().from(memberships).where(eq(memberships.communityId, communityId));
+  }
+
+  async getUserMembershipInCommunity(userId: string, communityId: string): Promise<Membership | undefined> {
+    const [membership] = await db
+      .select()
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.userId, userId),
+          eq(memberships.communityId, communityId)
+        )
+      );
+    return membership || undefined;
   }
 
   async createOrUpdateDailyLog(insertDailyLog: InsertDailyLog): Promise<DailyLog> {

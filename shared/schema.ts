@@ -34,6 +34,7 @@ export const communities = pgTable("communities", {
   name: text("name").notNull(),
   description: text("description"),
   isPrivate: boolean("is_private").default(true).notNull(),
+  isProgressLocked: boolean("is_progress_locked").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
