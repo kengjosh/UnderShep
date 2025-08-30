@@ -112,121 +112,36 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     );
   }
 
-  // Mobile Layout
-  if (isMobile) {
-    return (
-      <div className="space-y-4">
-        {/* Header */}
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-lg">
-              {new Date(year, month - 1).toLocaleDateString('en-US', { 
-                month: 'long', 
-                year: 'numeric' 
-              })} Progress
-            </CardTitle>
-            {isLocked && (
-              <div className="flex items-center space-x-2 text-red-600">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span className="text-sm font-medium">Sheet Locked</span>
-              </div>
-            )}
-            {/* Status Legend */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                <span>Yes</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                <span>Partially</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                <span>No</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                <span>Sick</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                <span>Tired</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-gray-400"></div>
-                <span>Blank</span>
-              </div>
-            </div>
-          </CardHeader>
-        </Card>
 
-        {/* Mobile Cards for each discipline */}
-        {disciplines.map((discipline) => (
-          <Card key={discipline.key}>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">{discipline.label}</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-7 gap-2">
-                {days.map((day) => {
-                  const status = getDayStatus(discipline.key, day);
-                  const statusClass = statusClasses[status as keyof typeof statusClasses];
-                  const statusLabel = statusLabels[status as keyof typeof statusLabels];
-                  
-                  return (
-                    <div key={day} className="text-center">
-                      <div className="text-xs text-muted-foreground mb-1">{day}</div>
-                      <div
-                        className={`w-10 h-10 mx-auto rounded-lg border-2 ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} flex items-center justify-center font-semibold text-sm transition-all active:scale-95`}
-                        onClick={() => handleCellClick(discipline.key, day)}
-                        data-testid={`cell-${discipline.key}-${day}`}
-                      >
-                        {statusLabel}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  // Desktop Layout
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>
+      <CardHeader className="pb-3 md:pb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-2 md:space-y-0">
+          <CardTitle className="text-base md:text-lg">
             {new Date(year, month - 1).toLocaleDateString('en-US', { 
               month: 'long', 
               year: 'numeric' 
             })} Progress
           </CardTitle>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 md:space-x-4">
             {isLocked && (
               <div className="flex items-center space-x-2 text-red-600">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                <span className="text-sm font-medium">Sheet Locked</span>
+                <span className="text-sm font-medium">Locked</span>
               </div>
             )}
             {!isLocked && canEdit && (
-              <Button data-testid="button-todays-entry">
+              <Button size="sm" data-testid="button-todays-entry">
                 Today's Entry
               </Button>
             )}
           </div>
         </div>
         
-        {/* Status Legend */}
-        <div className="flex flex-wrap gap-2 text-xs">
+        {/* Status Legend - Hidden on mobile */}
+        <div className="hidden md:flex flex-wrap gap-2 text-xs">
           <div className="flex items-center space-x-1">
             <div className="w-3 h-3 rounded-full bg-green-500"></div>
             <span>Yes</span>
@@ -254,14 +169,14 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
         </div>
       </CardHeader>
       
-      <CardContent className="p-4">
+      <CardContent className="p-2 md:p-6">
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full table-fixed md:table-auto">
             <thead>
               <tr className="border-b">
-                <th className="text-left p-2 font-medium min-w-[140px]">Discipline</th>
+                <th className="text-left py-2 px-1 md:p-2 font-medium w-24 md:min-w-[140px] text-xs md:text-sm">Discipline</th>
                 {days.map((day) => (
-                  <th key={day} className="text-center p-1 font-medium w-12">
+                  <th key={day} className="text-center p-1 font-medium text-xs md:text-sm w-8 md:w-12">
                     {day}
                   </th>
                 ))}
@@ -269,17 +184,17 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
             </thead>
             <tbody>
               {disciplines.map((discipline) => (
-                <tr key={discipline.key} className="border-b border-border/20 hover:bg-muted/20">
-                  <td className="p-2 font-medium text-sm">{discipline.label}</td>
+                <tr key={discipline.key} className="border-b border-border/20">
+                  <td className="py-2 px-1 md:p-2 font-medium text-xs md:text-sm">{discipline.label}</td>
                   {days.map((day) => {
                     const status = getDayStatus(discipline.key, day);
                     const statusClass = statusClasses[status as keyof typeof statusClasses];
                     const statusLabel = statusLabels[status as keyof typeof statusLabels];
                     
                     return (
-                      <td key={day} className="text-center p-1">
+                      <td key={day} className="text-center p-0.5 md:p-1">
                         <div
-                          className={`grid-cell mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} transition-all`}
+                          className={`w-6 h-6 md:w-8 md:h-8 mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} flex items-center justify-center font-semibold text-xs md:text-sm transition-all active:scale-95`}
                           onClick={() => handleCellClick(discipline.key, day)}
                           data-testid={`cell-${discipline.key}-${day}`}
                           title={`${discipline.label} - Day ${day}: ${status}`}
