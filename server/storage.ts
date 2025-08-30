@@ -350,6 +350,24 @@ export class DatabaseStorage implements IStorage {
     return log || undefined;
   }
 
+  async getUserDailyLogs(userId: string, communityId: string, options?: { month?: number; year?: number }): Promise<DailyLog[]> {
+    const conditions = [
+      eq(dailyLogs.userId, userId),
+      eq(dailyLogs.communityId, communityId)
+    ];
+
+    if (options?.month !== undefined && options?.year !== undefined) {
+      conditions.push(eq(dailyLogs.month, options.month));
+      conditions.push(eq(dailyLogs.year, options.year));
+    }
+
+    return await db
+      .select()
+      .from(dailyLogs)
+      .where(and(...conditions))
+      .orderBy(desc(dailyLogs.year), desc(dailyLogs.month));
+  }
+
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)

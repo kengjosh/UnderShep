@@ -355,6 +355,34 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get user daily logs
+  app.get("/api/users/:userId/daily-logs", requireAuth, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { month, year } = req.query;
+      
+      // Only allow users to view their own logs or if they're an admin/commander
+      if (userId !== req.user!.id) {
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(membership.role)) {
+          return res.status(403).json({ message: "Insufficient permissions" });
+        }
+      }
+      
+      // Get user's first community for logs (assuming first community is default)
+      const memberships = await storage.getUserMemberships(userId);
+      const communityId = memberships?.[0]?.communityId || 'default';
+      
+      const logs = await storage.getUserDailyLogs(userId, communityId, {
+        month: month ? parseInt(month as string) : undefined,
+        year: year ? parseInt(year as string) : undefined
+      });
+      res.json(logs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch daily logs" });
+    }
+  });
+
   // Update user role (admin only)
   app.patch("/api/users/:userId/role", requireAuth, async (req, res) => {
     try {

@@ -5,6 +5,7 @@ import MonthlyGrid from "@/components/monthly-grid";
 import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, CheckCircle } from "lucide-react";
 
 export default function Tracking() {
@@ -27,6 +28,12 @@ export default function Tracking() {
   // Get user discipline targets
   const { data: disciplineTargets } = useQuery({
     queryKey: ["/api/users", selectedUserId, "discipline-targets"],
+    enabled: !!selectedUserId
+  });
+
+  // Get user daily logs
+  const { data: dailyLogs } = useQuery({
+    queryKey: ["/api/users", selectedUserId, "daily-logs"],
     enabled: !!selectedUserId
   });
 
