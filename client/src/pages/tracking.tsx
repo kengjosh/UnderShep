@@ -283,56 +283,6 @@ export default function Tracking() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {/* Monthly Targets */}
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm font-medium">Monthly Targets</h4>
-                        {canEdit && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setShowTargetsModal(true)}
-                            data-testid="update-targets"
-                          >
-                            Update Targets
-                          </Button>
-                        )}
-                      </div>
-                      
-                      {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {Object.entries(disciplineTargets).filter(([key, value]) => 
-                            key !== 'id' && key !== 'userId' && key !== 'communityId' && 
-                            key !== 'createdAt' && key !== 'updatedAt' && value
-                          ).map(([discipline, target]: [string, any]) => {
-                            const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
-                            let parsedTarget = target;
-                            try {
-                              parsedTarget = JSON.parse(target as string);
-                              if (typeof parsedTarget === 'object' && parsedTarget.target) {
-                                parsedTarget = parsedTarget.target;
-                              }
-                            } catch (e) {
-                              // Use as is if not JSON
-                            }
-                            
-                            return (
-                              <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
-                                <div className="flex items-center gap-2">
-                                  <span>{disciplineInfo?.icon}</span>
-                                  <span className="text-sm">{disciplineInfo?.label}</span>
-                                </div>
-                                <Badge variant="secondary">{String(parsedTarget)}</Badge>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          {canEdit ? 'No monthly targets set yet.' : 'No monthly targets set.'}
-                        </p>
-                      )}
-                    </div>
                   </div>
                 </CardContent>
               </Card>
