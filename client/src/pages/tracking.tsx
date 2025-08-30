@@ -160,6 +160,43 @@ export default function Tracking() {
             </Card>
           ) : (
             <>
+              {/* Quick Daily Check-in */}
+              {isCurrentMonth && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5" />
+                    {canEdit ? 'Quick Daily Check-in' : `${selectedUser?.displayName}'s Daily Check-in`}
+                  </h2>
+                  <DisciplineCarousel
+                    mode="checkin"
+                    month={selectedMonth}
+                    year={selectedYear}
+                    userId={selectedUserId || user?.id || ""}
+                    canEdit={canEdit}
+                    dailyLog={dailyLog}
+                    onStatusUpdate={() => {
+                      // Refresh data after status update
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* Monthly Progress */}
+              <div>
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  {canEdit ? 'Monthly Progress' : `${selectedUser?.displayName}'s Monthly Progress`}
+                </h2>
+                <DisciplineCarousel
+                  mode="progress"
+                  month={selectedMonth}
+                  year={selectedYear}
+                  userId={selectedUserId || user?.id || ""}
+                  canEdit={canEdit}
+                  dailyLog={dailyLog}
+                />
+              </div>
+
               {/* User Discipline Targets */}
               {disciplineTargets && (
                 <Card className="border-0 shadow-xl bg-gradient-to-br from-primary/5 via-card to-secondary/5 backdrop-blur-sm">
@@ -235,57 +272,6 @@ export default function Tracking() {
                   </CardContent>
                 </Card>
               )}
-
-              {/* Quick Daily Check-in */}
-              {isCurrentMonth && (
-                <div>
-                  <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5" />
-                    {canEdit ? 'Quick Daily Check-in' : `${selectedUser?.displayName}'s Daily Check-in`}
-                  </h2>
-                  <DisciplineCarousel
-                    mode="checkin"
-                    month={selectedMonth}
-                    year={selectedYear}
-                    userId={selectedUserId || user?.id || ""}
-                    canEdit={canEdit}
-                    dailyLog={dailyLog}
-                    onStatusUpdate={() => {
-                      // Refresh data after status update
-                    }}
-                  />
-                </div>
-              )}
-
-              {/* Monthly Progress */}
-              <div>
-                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  {canEdit ? 'Monthly Progress' : `${selectedUser?.displayName}'s Monthly Progress`}
-                </h2>
-                <DisciplineCarousel
-                  mode="progress"
-                  month={selectedMonth}
-                  year={selectedYear}
-                  userId={selectedUserId || user?.id || ""}
-                  canEdit={canEdit}
-                  dailyLog={dailyLog}
-                />
-              </div>
-
-              {/* Monthly Plan */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Target className="h-5 w-5" />
-                    {canEdit ? 'Update Monthly Plan' : `${selectedUser?.displayName}'s Monthly Plan`}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                  </div>
-                </CardContent>
-              </Card>
             </>
           )}
 
