@@ -129,6 +129,21 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByDisplayName(displayName: string): Promise<User | undefined> {
+    // First try exact match
+    const [exactUser] = await db.select().from(users).where(eq(users.displayName, displayName));
+    if (exactUser) return exactUser;
+    
+    // Try matching without trailing parenthetical info like "(Admin)"
+    const cleanName = displayName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (cleanName !== displayName) {
+      const [cleanUser] = await db.select().from(users).where(eq(users.displayName, cleanName));
+      if (cleanUser) return cleanUser;
+    }
+    
+    return undefined;
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
@@ -336,7 +351,7 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)
-      .values([insertQuestion])
+      .values(insertQuestion)
       .returning();
     return question;
   }
@@ -531,17 +546,33 @@ export class DatabaseStorage implements IStorage {
         });
 
         // Map user by email or display name
-        const userEmail = rowData[columnMapping.email] || rowData[columnMapping.displayName];
-        if (!userEmail) {
+        const userEmail = rowData[columnMapping.email];
+        const displayName = rowData[columnMapping.displayName];
+        
+        console.log(`Row ${i + 1} - Email mapping: ${columnMapping.email}, Display mapping: ${columnMapping.displayName}`);
+        console.log(`Row ${i + 1} - Email value: "${userEmail}", Display value: "${displayName}"`);
+        
+        if (!userEmail && !displayName) {
           errors.push(`Row ${i + 1}: No email or display name found`);
           continue;
         }
 
-        const user = await this.getUserByUsername(userEmail);
+        // Try to find user by email first, then by display name
+        let user = null;
+        if (userEmail) {
+          user = await this.getUserByUsername(userEmail);
+        }
+        if (!user && displayName) {
+          // Try to find by display name
+          user = await this.getUserByDisplayName(displayName);
+        }
+        
         if (!user) {
-          errors.push(`Row ${i + 1}: User not found: ${userEmail}`);
+          errors.push(`Row ${i + 1}: User not found: ${userEmail || displayName}`);
           continue;
         }
+        
+        console.log(`Row ${i + 1} - Found user: ${user.email} (${user.displayName})`)
 
         // Map discipline data
         const entries: any = {};
