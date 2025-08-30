@@ -185,7 +185,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCommunityById(id: string): Promise<Community | undefined> {
+    console.log("getCommunityById called with id:", id);
     const [community] = await db.select().from(communities).where(eq(communities.id, id));
+    console.log("getCommunityById result:", community);
     return community || undefined;
   }
 
@@ -252,6 +254,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserMemberships(userId: string): Promise<any[]> {
+    console.log("getUserMemberships called with userId:", userId);
     const result = await db
       .select({
         id: memberships.id,
@@ -272,6 +275,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(communities, eq(memberships.communityId, communities.id))
       .where(eq(memberships.userId, userId));
     
+    console.log("getUserMemberships result:", result);
     return result;
   }
 
