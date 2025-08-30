@@ -2,10 +2,17 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
 import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Sidebar() {
   const { user, logoutMutation } = useAuth();
   const [location, setLocation] = useLocation();
+  const isMobile = useIsMobile();
+
+  // Hide sidebar completely on mobile
+  if (isMobile) {
+    return null;
+  }
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
