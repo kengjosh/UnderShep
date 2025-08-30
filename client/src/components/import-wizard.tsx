@@ -106,10 +106,15 @@ export default function ImportWizard() {
   };
 
   const handleColumnMapping = (fieldKey: string, columnName: string) => {
-    setColumnMapping(prev => ({
-      ...prev,
-      [fieldKey]: columnName
-    }));
+    setColumnMapping(prev => {
+      const newMapping = { ...prev };
+      if (columnName === "__no_mapping__") {
+        delete newMapping[fieldKey];
+      } else {
+        newMapping[fieldKey] = columnName;
+      }
+      return newMapping;
+    });
   };
 
   const canProceedToImport = () => {
@@ -204,7 +209,7 @@ export default function ImportWizard() {
                   <SelectValue placeholder="Select column..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No mapping</SelectItem>
+                  <SelectItem value="__no_mapping__">No mapping</SelectItem>
                   {preview?.headers.map((header) => (
                     <SelectItem key={header} value={header}>
                       {header}
