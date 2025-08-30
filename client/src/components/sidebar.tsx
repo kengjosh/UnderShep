@@ -74,11 +74,6 @@ export default function Sidebar() {
               isActive(item.href) ? "" : "group-hover:scale-110"
             }`} />
             <span className="font-medium">{item.name}</span>
-            {item.name === "Questions" && (
-              <span className="ml-auto bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
-                3
-              </span>
-            )}
           </button>
         ))}
       </nav>

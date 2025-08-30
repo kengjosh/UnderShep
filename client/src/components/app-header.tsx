@@ -237,9 +237,6 @@ export default function AppHeader() {
               data-testid="button-notifications"
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-5 h-5 text-xs flex items-center justify-center animate-pulse">
-                3
-              </span>
             </Button>
           </div>
         </div>
