@@ -482,14 +482,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async previewCSVData(csvData: string): Promise<{ headers: string[], preview: any[], totalRows: number }> {
-    const lines = csvData.trim().split('\n');
-    if (lines.length < 2) {
-      throw new Error('CSV must have at least a header row and one data row');
+    // Handle different line endings
+    const lines = csvData.trim().split(/\r?\n/);
+    if (lines.length < 1) {
+      throw new Error('CSV must have at least a header row');
     }
 
     const headers = this.parseCSVRow(lines[0]);
-    const preview = lines.slice(1, 6).map(line => {
+    console.log('Detected headers:', headers);
+    console.log('Number of headers:', headers.length);
+    
+    const preview = lines.slice(1, Math.min(6, lines.length)).map((line, index) => {
       const values = this.parseCSVRow(line);
+      console.log(`Row ${index + 1} values:`, values);
       const row: any = {};
       headers.forEach((header, index) => {
         row[header] = values[index] || '';
@@ -601,6 +606,17 @@ export class DatabaseStorage implements IStorage {
     let current = '';
     let inQuotes = false;
     
+    // Handle different delimiters - try comma first, then semicolon, then tab
+    const delimiters = [',', ';', '\t'];
+    let delimiter = ',';
+    
+    // Auto-detect delimiter by counting occurrences
+    const delimiterCounts = delimiters.map(d => (row.match(new RegExp(`\\${d}`, 'g')) || []).length);
+    const maxCount = Math.max(...delimiterCounts);
+    if (maxCount > 0) {
+      delimiter = delimiters[delimiterCounts.indexOf(maxCount)];
+    }
+    
     for (let i = 0; i < row.length; i++) {
       const char = row[i];
       
@@ -611,7 +627,7 @@ export class DatabaseStorage implements IStorage {
         } else {
           inQuotes = !inQuotes;
         }
-      } else if (char === ',' && !inQuotes) {
+      } else if (char === delimiter && !inQuotes) {
         result.push(current.trim());
         current = '';
       } else {
@@ -620,7 +636,9 @@ export class DatabaseStorage implements IStorage {
     }
     
     result.push(current.trim());
-    return result;
+    
+    // Filter out empty strings from the result
+    return result.filter(cell => cell !== '');
   }
 
   private parseCSVDisciplineData(data: string): any {
