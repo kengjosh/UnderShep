@@ -1,19 +1,28 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/header";
-import MonthlyGrid from "@/components/monthly-grid";
-import DayStatusModal from "@/components/day-status-modal";
+import DisciplineCarousel from "@/components/discipline-carousel";
+import MonthlyTargetsModal from "@/components/monthly-targets-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, CheckCircle } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar, Target, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, CheckCircle } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+
+const dailyDisciplines = [
+  { key: "bibleReading", label: "Bible Reading", icon: "📖" },
+  { key: "fasting", label: "Fasting", icon: "⏰" },
+  { key: "morningIntimacy", label: "Morning Intimacy", icon: "🌅" },
+  { key: "midnightPrayer", label: "Midnight Prayer", icon: "🌙" },
+  { key: "meditation", label: "Meditation", icon: "🧘" },
+];
 
 export default function Tracking() {
-  const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [showTargetsModal, setShowTargetsModal] = useState(false);
 
   // Get current user data
   const { data: user } = useQuery<any>({
@@ -31,6 +40,16 @@ export default function Tracking() {
     enabled: !!selectedUserId
   });
 
+  // Get daily log data
+  const { data: dailyLog, isLoading } = useQuery({
+    queryKey: ["/api/communities/default/daily-log", selectedMonth, selectedYear, selectedUserId],
+    queryFn: async () => {
+      const userIdParam = selectedUserId ? `&userId=${selectedUserId}` : '';
+      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${selectedMonth}&year=${selectedYear}${userIdParam}`);
+      return await res.json();
+    },
+  });
+
 
   // Set default selected user to current user when user data loads
   React.useEffect(() => {
@@ -43,12 +62,6 @@ export default function Tracking() {
   const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
   const canEdit = selectedUserId === user?.id;
 
-  const onCellClick = (discipline: string, day: number) => {
-    // Only allow editing own data
-    if (!canEdit) return;
-    setSelectedDay({ discipline, day });
-    setDayStatusModalOpen(true);
-  };
 
   const months = [
     { value: 1, label: "January" },
@@ -134,99 +147,92 @@ export default function Tracking() {
         {/* Content */}
         <div className="flex-1 overflow-auto p-6 space-y-6">
           
-          {/* User Discipline Targets */}
-          {disciplineTargets && (
-            <Card className="shadow-lg bg-gradient-to-br from-primary/5 via-card to-secondary/5">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center text-lg font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                  <TrendingUp className="w-5 h-5 mr-2 text-primary" />
-                  {canEdit ? 'My Discipline Targets & Expectations' : `${selectedUser?.displayName}'s Discipline Targets & Expectations`}
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">Individual goals and expectations from your imported data</p>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-                  {Object.entries(disciplineTargets).filter(([key, value]) => 
-                    key !== 'id' && key !== 'userId' && key !== 'communityId' && 
-                    key !== 'createdAt' && key !== 'updatedAt' && value
-                  ).map(([discipline, target]) => {
-                    const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-                    let parsedTarget = target;
-                    try {
-                      parsedTarget = JSON.parse(target as string);
-                      if (typeof parsedTarget === 'object' && parsedTarget.target) {
-                        parsedTarget = parsedTarget.target;
-                      }
-                    } catch (e) {
-                      // Use as is if not JSON
-                    }
-
-                    // Icon mapping for each discipline
-                    const disciplineConfig = {
-                      bibleReading: { icon: BookOpen, colors: "from-blue-500 to-indigo-600", bgColors: "from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-900" },
-                      fasting: { icon: Clock, colors: "from-orange-500 to-red-600", bgColors: "from-orange-50 to-red-100 dark:from-orange-950 dark:to-red-900" },
-                      morningIntimacy: { icon: Sunrise, colors: "from-yellow-500 to-orange-600", bgColors: "from-yellow-50 to-orange-100 dark:from-yellow-950 dark:to-orange-900" },
-                      midnightPrayer: { icon: Moon, colors: "from-purple-500 to-indigo-600", bgColors: "from-purple-50 to-indigo-100 dark:from-purple-950 dark:to-indigo-900" },
-                      meditation: { icon: Brain, colors: "from-green-500 to-teal-600", bgColors: "from-green-50 to-teal-100 dark:from-green-950 dark:to-teal-900" },
-                      monthlyRetreat: { icon: Mountain, colors: "from-slate-500 to-gray-600", bgColors: "from-slate-50 to-gray-100 dark:from-slate-950 dark:to-gray-900" },
-                      prayerWalk: { icon: Footprints, colors: "from-emerald-500 to-green-600", bgColors: "from-emerald-50 to-green-100 dark:from-emerald-950 dark:to-green-900" },
-                      evangelism: { icon: UserCheck, colors: "from-pink-500 to-rose-600", bgColors: "from-pink-50 to-rose-100 dark:from-pink-950 dark:to-rose-900" },
-                      completionOfNewTestament: { icon: BookCheck, colors: "from-violet-500 to-purple-600", bgColors: "from-violet-50 to-purple-100 dark:from-violet-950 dark:to-purple-900" },
-                      silenceHour: { icon: VolumeX, colors: "from-cyan-500 to-blue-600", bgColors: "from-cyan-50 to-blue-100 dark:from-cyan-950 dark:to-blue-900" }
-                    };
-
-                    const config = disciplineConfig[discipline as keyof typeof disciplineConfig] || { 
-                      icon: CheckCircle, 
-                      colors: "from-gray-500 to-slate-600", 
-                      bgColors: "from-gray-50 to-slate-100 dark:from-gray-950 dark:to-slate-900" 
-                    };
-                    const IconComponent = config.icon;
-                    
-                    return (
-                      <div key={discipline} className={`group relative p-3 bg-gradient-to-br ${config.bgColors} rounded-lg border border-border/50 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-[1.02] min-h-[100px] flex flex-col justify-between`}>
-                        <div className={`absolute inset-0 bg-gradient-to-br ${config.colors} rounded-lg opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
-                        <div className="relative flex-1 flex flex-col">
-                          <div className="flex items-center justify-between mb-2">
-                            <div className={`p-1.5 rounded-md bg-gradient-to-br ${config.colors} shadow-sm`}>
-                              <IconComponent className="w-4 h-4 text-white" />
-                            </div>
-                            <div className={`w-1.5 h-1.5 rounded-full bg-gradient-to-r ${config.colors} opacity-60`}></div>
-                          </div>
-                          <div className="flex-1 flex flex-col justify-between">
-                            <div className={`font-semibold text-xs leading-tight text-gray-700 dark:text-gray-200 mb-1 line-clamp-2`}>{displayName}</div>
-                            <div className={`text-lg font-black bg-gradient-to-r ${config.colors} bg-clip-text text-transparent group-hover:scale-105 transition-transform duration-200`}>
-                              {String(parsedTarget)}
-                            </div>
-                          </div>
-                        </div>
-                        <div className={`mt-2 w-full h-0.5 bg-gradient-to-r from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 rounded-full overflow-hidden`}>
-                          <div className={`h-full bg-gradient-to-r ${config.colors} rounded-full w-0 group-hover:w-full transition-all duration-500 delay-100`}></div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+          {isLoading ? (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Loading tracking data...</p>
               </CardContent>
             </Card>
-          )}
+          ) : (
+            <>
+              {/* Monthly Progress */}
+              <div>
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  {canEdit ? 'Monthly Progress' : `${selectedUser?.displayName}'s Monthly Progress`}
+                </h2>
+                <DisciplineCarousel
+                  mode="progress"
+                  month={selectedMonth}
+                  year={selectedYear}
+                  userId={selectedUserId || user?.id || ""}
+                  canEdit={canEdit}
+                  dailyLog={dailyLog}
+                />
+              </div>
 
-          {/* Monthly Tracking Grid */}
-          <MonthlyGrid 
-            month={selectedMonth}
-            year={selectedYear}
-            onCellClick={onCellClick}
-            canEdit={canEdit}
-            selectedUserId={selectedUserId !== user?.id ? selectedUserId || undefined : undefined}
-          />
+              {/* Update Monthly Plan */}
+              {canEdit && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Target className="h-5 w-5" />
+                      Update Monthly Plan
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Monthly Targets */}
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-sm font-medium">Monthly Targets</h4>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowTargetsModal(true)}
+                            data-testid="update-targets"
+                          >
+                            Update Targets
+                          </Button>
+                        </div>
+                        
+                        {disciplineTargets && Object.keys(disciplineTargets).length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {Object.entries(disciplineTargets).map(([discipline, target]: [string, any]) => {
+                              const disciplineInfo = dailyDisciplines.find(d => d.key === discipline);
+                              return (
+                                <div key={discipline} className="flex items-center justify-between p-2 bg-muted rounded-lg">
+                                  <div className="flex items-center gap-2">
+                                    <span>{disciplineInfo?.icon}</span>
+                                    <span className="text-sm">{disciplineInfo?.label}</span>
+                                  </div>
+                                  <Badge variant="secondary">{target.target} {target.unit}</Badge>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No monthly targets set yet.</p>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
 
         </div>
       </main>
 
-      <DayStatusModal
-        isOpen={dayStatusModalOpen}
-        onClose={() => setDayStatusModalOpen(false)}
-        discipline={selectedDay?.discipline || ""}
-        day={selectedDay?.day || 1}
+      {/* Monthly Targets Modal */}
+      <MonthlyTargetsModal
+        isOpen={showTargetsModal}
+        onClose={() => setShowTargetsModal(false)}
+        userId={selectedUserId || user?.id || ""}
+        month={selectedMonth}
+        year={selectedYear}
       />
     </div>
   );
