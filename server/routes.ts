@@ -106,6 +106,16 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get community members
+  app.get("/api/communities/:id/members", requireAuth, async (req, res) => {
+    try {
+      const members = await storage.getCommunityMembers(req.params.id);
+      res.json(members);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch community members" });
+    }
+  });
+
   // Create or update daily log
   app.post("/api/communities/:id/daily-log", requireAuth, async (req, res) => {
     try {

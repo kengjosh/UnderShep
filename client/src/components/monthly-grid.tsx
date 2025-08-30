@@ -11,6 +11,7 @@ interface MonthlyGridProps {
   onCellClick?: (discipline: string, day: number) => void;
   isLocked?: boolean;
   canEdit?: boolean;
+  selectedUserId?: string;
 }
 
 const disciplines = [
@@ -39,7 +40,7 @@ const statusLabels = {
   Blank: "-",
 };
 
-export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true }: MonthlyGridProps) {
+export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true, selectedUserId }: MonthlyGridProps) {
   const [isMobile, setIsMobile] = useState(false);
 
   // Check screen size
@@ -50,11 +51,12 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Get current user's daily log
+  // Get daily log for selected user (or current user if no selection)
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities/default/daily-log", month, year],
+    queryKey: ["/api/communities/default/daily-log", month, year, selectedUserId],
     queryFn: async () => {
-      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}`);
+      const userIdParam = selectedUserId ? `&userId=${selectedUserId}` : '';
+      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}${userIdParam}`);
       return await res.json();
     },
   });
@@ -66,8 +68,10 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
       return await res.json();
     },
     onSuccess: () => {
+      // Invalidate all daily log queries for all users
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log", month, year] 
+        queryKey: ["/api/communities/default/daily-log"], 
+        exact: false 
       });
     },
   });
@@ -90,7 +94,8 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
   };
 
   const handleCellClick = (discipline: string, day: number) => {
-    if (isLocked || !canEdit) return;
+    // Only allow editing if user can edit AND it's their own data (not viewing someone else's)
+    if (isLocked || !canEdit || selectedUserId) return;
     if (onCellClick) {
       onCellClick(discipline, day);
     }

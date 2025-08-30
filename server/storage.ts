@@ -64,6 +64,7 @@ export interface IStorage {
   createMembership(membership: InsertMembership): Promise<Membership>;
   getUserMemberships(userId: string): Promise<Membership[]>;
   getCommunityMemberships(communityId: string): Promise<Membership[]>;
+  getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string }>>;
   getUserMembershipInCommunity(userId: string, communityId: string): Promise<Membership | undefined>;
   
   // Daily log methods
@@ -213,6 +214,21 @@ export class DatabaseStorage implements IStorage {
 
   async getCommunityMemberships(communityId: string): Promise<Membership[]> {
     return await db.select().from(memberships).where(eq(memberships.communityId, communityId));
+  }
+
+  async getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string }>> {
+    const result = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        displayName: users.displayName,
+        role: memberships.role,
+      })
+      .from(memberships)
+      .innerJoin(users, eq(memberships.userId, users.id))
+      .where(eq(memberships.communityId, communityId));
+    
+    return result;
   }
 
   async getUserMembershipInCommunity(userId: string, communityId: string): Promise<Membership | undefined> {

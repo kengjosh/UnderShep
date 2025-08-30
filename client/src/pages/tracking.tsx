@@ -1,4 +1,5 @@
-import { useState } from "react";
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "@/components/sidebar";
 import MobileNav from "@/components/mobile-nav";
@@ -12,9 +13,33 @@ export default function Tracking() {
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
+  // Get current user data
+  const { data: user } = useQuery({
+    queryKey: ["/api/user"],
+  });
+
+  // Get community members
+  const { data: communityMembers } = useQuery({
+    queryKey: ["/api/communities/default/members"],
+  });
+
+  // Set default selected user to current user when user data loads
+  React.useEffect(() => {
+    if (user && !selectedUserId) {
+      setSelectedUserId(user.id);
+    }
+  }, [user, selectedUserId]);
+
+  // Get selected user info
+  const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
+  const canEdit = selectedUserId === user?.id;
+
   const onCellClick = (discipline: string, day: number) => {
+    // Only allow editing own data
+    if (!canEdit) return;
     setSelectedDay({ discipline, day });
     setDayStatusModalOpen(true);
   };
@@ -53,10 +78,25 @@ export default function Tracking() {
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-semibold">My Tracking</h2>
+              <h2 className="text-2xl font-semibold">{canEdit ? 'My Tracking' : `${selectedUser?.displayName}'s Tracking`}</h2>
               <p className="text-muted-foreground">
-                Detailed view of your spiritual discipline tracking
+                {canEdit ? 'Detailed view of your spiritual discipline tracking' : `Viewing ${selectedUser?.displayName}'s progress (read-only)`}
               </p>
+              {/* User Selector */}
+              <div className="mt-3">
+                <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
+                  <SelectTrigger className="w-64">
+                    <SelectValue placeholder="Select member to view..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {communityMembers?.map((member: any) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.displayName} {member.id === user?.id && "(You)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="flex items-center space-x-4">
               <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
@@ -95,6 +135,8 @@ export default function Tracking() {
             month={selectedMonth}
             year={selectedYear}
             onCellClick={onCellClick}
+            canEdit={canEdit}
+            selectedUserId={selectedUserId !== user?.id ? selectedUserId : undefined}
           />
 
           {/* Monthly Summary */}

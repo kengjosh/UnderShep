@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -11,12 +11,14 @@ import DayStatusModal from "@/components/day-status-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BookOpen, Moon, Heart, Star, Leaf, Target, TrendingUp, Calendar, MessageCircle, Plus, Clock, Video, BarChart3, CheckCircle, Users, Lock, Unlock } from "lucide-react";
 
 export default function Dashboard() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [dayStatusModalOpen, setDayStatusModalOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<{ discipline: string; day: number } | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
   const currentDate = new Date();
@@ -43,10 +45,26 @@ export default function Dashboard() {
     queryKey: ["/api/user"],
   });
 
+  // Get community members
+  const { data: communityMembers } = useQuery({
+    queryKey: ["/api/communities/default/members"],
+  });
+
   // Get community info with lock status - using membership to find community
   const { data: community } = useQuery({
     queryKey: ["/api/communities/info"],
   });
+
+  // Set default selected user to current user when user data loads
+  React.useEffect(() => {
+    if (user && !selectedUserId) {
+      setSelectedUserId(user.id);
+    }
+  }, [user, selectedUserId]);
+
+  // Get selected user info
+  const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
+  const canEdit = selectedUserId === user?.id;
 
   // Toggle lock mutation for admins
   const toggleLockMutation = useMutation({
@@ -60,6 +78,8 @@ export default function Dashboard() {
   });
 
   const onCellClick = (discipline: string, day: number) => {
+    // Only allow editing own data
+    if (!canEdit) return;
     setSelectedDay({ discipline, day });
     setDayStatusModalOpen(true);
   };
@@ -89,6 +109,24 @@ export default function Dashboard() {
                   year: 'numeric' 
                 })} - Track your spiritual disciplines
               </p>
+              {/* User Selector */}
+              <div className="mt-4">
+                <Select value={selectedUserId || ""} onValueChange={setSelectedUserId}>
+                  <SelectTrigger className="w-64">
+                    <SelectValue placeholder="Select member to view..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {communityMembers?.map((member: any) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.displayName} {member.id === user?.id && "(You)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!canEdit && (
+                  <p className="text-xs text-muted-foreground mt-1">Viewing {selectedUser?.displayName}'s progress (read-only)</p>
+                )}
+              </div>
             </div>
             <div className="flex items-center space-x-6">
               <div className="text-center p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border border-primary/20">
@@ -202,7 +240,8 @@ export default function Dashboard() {
             year={currentYear}
             onCellClick={onCellClick}
             isLocked={community?.isProgressLocked || false}
-            canEdit={!community?.isProgressLocked}
+            canEdit={canEdit && !community?.isProgressLocked}
+            selectedUserId={selectedUserId !== user?.id ? selectedUserId : undefined}
           />
 
           {/* Quick Actions & Recent Activity */}
