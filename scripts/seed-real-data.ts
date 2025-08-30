@@ -142,13 +142,13 @@ export async function seedRealData() {
       let [institution] = await db.select().from(institutions).limit(1);
       if (!institution) {
         [institution] = await db.insert(institutions).values({
-          name: "WAYMARK Church"
+          name: "UnderShep Church"
         }).returning();
       }
       
       [community] = await db.insert(communities).values({
         institutionId: institution.id,
-        name: "WAYMARK Community",
+        name: "UnderShep Community",
         isPrivate: false
       }).returning();
     }

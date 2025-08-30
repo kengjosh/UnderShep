@@ -1,8 +1,8 @@
-# Church Accountability Platform
+# UnderShep - Church Accountability Platform
 
 ## Overview
 
-This is a full-stack web application designed for church accountability and spiritual discipline tracking. The platform provides a permissioned environment where church institutions can manage communities, subgroups, and individual member accountability through daily discipline tracking, questions/answers, and meeting management. The system supports a hierarchical role-based structure from SuperAdmins down to individual Members, with each role having specific permissions and capabilities.
+This is a full-stack web application designed for church accountability and spiritual discipline tracking. UnderShep provides a permissioned environment where church institutions can manage communities, subgroups, and individual member accountability through daily discipline tracking, questions/answers, and meeting management. The system supports a hierarchical role-based structure from SuperAdmins down to individual Members, with each role having specific permissions and capabilities.
 
 ## User Preferences
 

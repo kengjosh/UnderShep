@@ -66,12 +66,12 @@ export default function MobileNav() {
               <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
                 <img 
                   src={logoImage} 
-                  alt="WAYMARK Logo" 
+                  alt="UnderShep Logo" 
                   className="w-10 h-10 object-contain"
                 />
               </div>
               <div>
-                <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">WAYMARK</h1>
+                <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">UnderShep</h1>
                 <p className="text-sm text-muted-foreground">Faith Journey</p>
               </div>
             </div>

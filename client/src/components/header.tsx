@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
@@ -90,12 +90,12 @@ export default function Header() {
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
                         <img 
                           src={logoImage} 
-                          alt="WAYMARK Logo" 
+                          alt="UnderShep Logo" 
                           className="w-10 h-10 object-contain"
                         />
                       </div>
                       <div>
-                        <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">WAYMARK</h1>
+                        <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">UnderShep</h1>
                         <p className="text-sm text-muted-foreground">Faith Journey</p>
                       </div>
                     </div>
@@ -160,16 +160,16 @@ export default function Header() {
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
               <img 
                 src={logoImage} 
-                alt="WAYMARK Logo" 
+                alt="UnderShep Logo" 
                 className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
               />
             </div>
             <div className="text-center hidden sm:block">
-              <h1 className="font-bold text-lg sm:text-xl tracking-wide">WAYMARK</h1>
+              <h1 className="font-bold text-lg sm:text-xl tracking-wide">UnderShep</h1>
               <p className="text-xs text-muted-foreground font-medium tracking-wider uppercase">EST.2025</p>
             </div>
             <div className="text-center sm:hidden">
-              <h1 className="font-bold text-lg tracking-wide">WAYMARK</h1>
+              <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
             </div>
           </div>
 

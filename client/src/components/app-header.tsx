@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings } from "lucide-react";
 
 export default function AppHeader() {
@@ -51,7 +51,7 @@ export default function AppHeader() {
       {/* Announcement Bar */}
       <div className="bg-black text-white text-center py-2 px-4">
         <p className="text-sm font-medium tracking-wide">
-          WAYMARK COMMUNITY PLATFORM - STRENGTHENING FAITH TOGETHER
+          UNDERSHEP COMMUNITY PLATFORM - STRENGTHENING FAITH TOGETHER
         </p>
       </div>
 
@@ -84,12 +84,12 @@ export default function AppHeader() {
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
                         <img 
                           src={logoImage} 
-                          alt="WAYMARK Logo" 
+                          alt="UnderShep Logo" 
                           className="w-10 h-10 object-contain"
                         />
                       </div>
                       <div>
-                        <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">WAYMARK</h1>
+                        <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">UnderShep</h1>
                         <p className="text-sm text-muted-foreground">Faith Journey</p>
                       </div>
                     </div>
@@ -153,11 +153,11 @@ export default function AppHeader() {
           <div className="flex items-center space-x-2 absolute left-1/2 transform -translate-x-1/2">
             <img 
               src={logoImage} 
-              alt="WAYMARK Logo" 
+              alt="UnderShep Logo" 
               className="w-8 h-8 object-contain"
             />
             <div className="text-center">
-              <h1 className="font-bold text-lg tracking-wide">WAYMARK</h1>
+              <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
               <p className="text-xs text-muted-foreground uppercase tracking-wider">EST.2025</p>
             </div>
           </div>

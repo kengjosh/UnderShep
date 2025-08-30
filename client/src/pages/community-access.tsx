@@ -121,7 +121,7 @@ export default function CommunityAccess() {
               <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center border border-white/30 backdrop-blur-sm shadow-xl">
                 <img 
                   src={logoImage} 
-                  alt="WAYMARK Logo" 
+                  alt="UnderShep Logo" 
                   className="w-12 h-12 object-contain filter drop-shadow-lg"
                 />
               </div>
@@ -131,7 +131,7 @@ export default function CommunityAccess() {
             </div>
             <div className="text-center">
               <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tight">
-                WAYMARK
+                UnderShep
               </h1>
               <p className="text-sm font-medium bg-gradient-to-r from-slate-600 to-slate-500 bg-clip-text text-transparent tracking-wide uppercase">
                 Faith Journey Platform
@@ -196,13 +196,13 @@ export default function CommunityAccess() {
 
         <div className="text-center mb-16">
           <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 backdrop-blur-sm border border-white/30 shadow-xl mb-8 overflow-hidden">
-            <img src={logoImage} alt="WAYMARK Logo" className="w-16 h-16 object-cover rounded-full" />
+            <img src={logoImage} alt="UnderShep Logo" className="w-16 h-16 object-cover rounded-full" />
             <div className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-pulse">
               <Star className="w-4 h-4 text-white" />
             </div>
           </div>
           <h2 className="text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-slate-200 dark:to-slate-400 bg-clip-text text-transparent mb-6">
-            Welcome to WAYMARK, {user?.displayName}!
+            Welcome to UnderShep, {user?.displayName}!
           </h2>
           <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
             To begin your spiritual accountability journey, you need to join a community or create your own. 

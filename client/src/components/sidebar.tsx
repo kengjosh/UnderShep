@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Sidebar() {
@@ -47,12 +47,12 @@ export default function Sidebar() {
           <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
             <img 
               src={logoImage} 
-              alt="WAYMARK Logo" 
+              alt="UnderShep Logo" 
               className="w-10 h-10 object-contain"
             />
           </div>
           <div>
-            <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">WAYMARK</h1>
+            <h1 className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">UnderShep</h1>
             <p className="text-sm text-muted-foreground">Faith Journey</p>
           </div>
         </div>

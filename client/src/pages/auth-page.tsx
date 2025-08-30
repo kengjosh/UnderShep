@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
-import logoImage from "@assets/ChatGPT Image Aug 29, 2025, 05_32_25 PM_1756503200272.png";
+import logoImage from "@assets/3A546C7C-E563-4147-8736-028B8F86D298_1756596741406.png";
 import appIcon from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756503508770.png";
 import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
 
@@ -90,12 +90,12 @@ export default function AuthPage() {
             <div className="flex items-center justify-center mb-6">
               <img 
                 src={logoImage} 
-                alt="WAYMARK Logo" 
+                alt="UnderShep Logo" 
                 className="h-16 w-auto object-contain filter drop-shadow-xl transition-transform duration-500 hover:scale-105"
               />
             </div>
             <h1 className="text-3xl font-bold text-white drop-shadow-2xl mb-2">
-              Welcome to WAYMARK
+              Welcome to UnderShep
             </h1>
             <p className="text-white/80 text-base font-medium drop-shadow-lg">Your spiritual journey accountability platform</p>
           </div>
@@ -214,7 +214,7 @@ export default function AuthPage() {
                           </div>
                         ) : (
                           <div className="flex items-center justify-center relative z-10">
-                            <span className="text-base font-medium mr-3">Continue to WAYMARK</span>
+                            <span className="text-base font-medium mr-3">Continue to UnderShep</span>
                             <ArrowRight className="h-6 w-6 group-hover:translate-x-1 transition-transform" />
                           </div>
                         )}
@@ -229,7 +229,7 @@ export default function AuthPage() {
               <div className="animate-in fade-in-50 slide-in-from-bottom-4 duration-500">
                 <div className="space-y-4">
                   <div className="text-center mb-5">
-                    <h2 className="text-xl font-semibold text-white mb-1.5">Join WAYMARK</h2>
+                    <h2 className="text-xl font-semibold text-white mb-1.5">Join UnderShep</h2>
                     <p className="text-white/70 text-sm">Start your accountability journey today</p>
                   </div>
                   
@@ -400,7 +400,7 @@ export default function AuthPage() {
           <div className="w-32 h-32 bg-white/10 backdrop-blur-xl rounded-3xl flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-2xl">
             <img 
               src={appIcon} 
-              alt="WAYMARK App Icon" 
+              alt="UnderShep App Icon" 
               className="w-20 h-20 object-contain drop-shadow-2xl"
             />
           </div>
