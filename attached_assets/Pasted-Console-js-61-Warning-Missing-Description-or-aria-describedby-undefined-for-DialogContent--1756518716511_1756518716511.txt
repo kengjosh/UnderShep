@@ -1,0 +1,42 @@
+Console.js:61 Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+
+4a39cbc6-5160-40dd-8…default/daily-log:1 
+ Failed to load resource: the server responded with a status of 400 (Bad Request)
+4a39cbc6-5160-40dd-8…default/daily-log:1 
+ Failed to load resource: the server responded with a status of 400 (Bad Request)
+4a39cbc6-5160-40dd-8…default/daily-log:1 
+ Failed to load resource: the server responded with a status of 400 (Bad Request)
+4a39cbc6-5160-40dd-8…default/daily-log:1 
+ Failed to load resource: the server responded with a status of 400 (Bad Request)
+stallwart.build.js:1 stallwart: failed ping 1
+stallwart.build.js:1 stallwart: failed ping 2
+injected.js:253 
+ POST https://4a39cbc6-5160-40dd-89b3-8893ebf9d90d-00-3uojkszfnl5jb.kirk.replit.dev/api/communities/default/daily-log 400 (Bad Request)
+window.fetch	@	Network.js:219
+apply	@	injected.js:253
+apiRequest	@	queryClient.ts:15
+mutationFn	@	day-status-modal.tsx:41
+fn	@	@tanstack_react-query.js?v=f29f09ac:1189
+run	@	@tanstack_react-query.js?v=f29f09ac:494
+start	@	@tanstack_react-query.js?v=f29f09ac:536
+execute	@	@tanstack_react-query.js?v=f29f09ac:1225
+await in execute		
+mutate	@	@tanstack_react-query.js?v=f29f09ac:2630
+(anonymous)	@	@tanstack_react-query.js?v=f29f09ac:3295
+handleStatusSelect	@	day-status-modal.tsx:53
+onClick	@	day-status-modal.tsx:82
+callCallback2	@	chunk-RPCDYKBN.js?v=f29f09ac:3674
+invokeGuardedCallbackDev	@	chunk-RPCDYKBN.js?v=f29f09ac:3699
+invokeGuardedCallback	@	chunk-RPCDYKBN.js?v=f29f09ac:3733
+invokeGuardedCallbackAndCatchFirstError	@	chunk-RPCDYKBN.js?v=f29f09ac:3736
+executeDispatch	@	chunk-RPCDYKBN.js?v=f29f09ac:7014
+processDispatchQueueItemsInOrder	@	chunk-RPCDYKBN.js?v=f29f09ac:7034
+processDispatchQueue	@	chunk-RPCDYKBN.js?v=f29f09ac:7043
+dispatchEventsForPlugins	@	chunk-RPCDYKBN.js?v=f29f09ac:7051
+(anonymous)	@	chunk-RPCDYKBN.js?v=f29f09ac:7174
+batchedUpdates$1	@	chunk-RPCDYKBN.js?v=f29f09ac:18913
+batchedUpdates	@	chunk-RPCDYKBN.js?v=f29f09ac:3579
+dispatchEventForPluginEventSystem	@	chunk-RPCDYKBN.js?v=f29f09ac:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay	@	chunk-RPCDYKBN.js?v=f29f09ac:5478
+dispatchEvent	@	chunk-RPCDYKBN.js?v=f29f09ac:5472
+dispatchDiscreteEvent	@	chunk-RPCDYKBN.js?v=f29f09ac:5449

@@ -109,17 +109,11 @@ export function registerRoutes(app: Express): Server {
   // Create or update daily log
   app.post("/api/communities/:id/daily-log", requireAuth, async (req, res) => {
     try {
-      console.log("Received daily log data:", req.body);
-      console.log("User ID:", req.user!.id);
-      console.log("Community ID:", req.params.id);
-      
       const validated = insertDailyLogSchema.parse({
         ...req.body,
         userId: req.user!.id,
         communityId: req.params.id,
       });
-      
-      console.log("Validated data:", validated);
       
       const log = await storage.createOrUpdateDailyLog(validated);
       
@@ -135,11 +129,7 @@ export function registerRoutes(app: Express): Server {
       
       res.json(log);
     } catch (error) {
-      console.error("Daily log validation error:", error);
-      res.status(400).json({ 
-        message: "Invalid daily log data", 
-        error: error instanceof Error ? error.message : error 
-      });
+      res.status(400).json({ message: "Invalid daily log data" });
     }
   });
 
