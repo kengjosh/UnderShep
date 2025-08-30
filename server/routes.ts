@@ -427,6 +427,40 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get unclaimed users (imported data that can be claimed)
+  app.get("/api/unclaimed-users", requireAuth, async (req, res) => {
+    try {
+      const unclaimedUsers = await storage.getUnclaimedUsers();
+      res.json(unclaimedUsers);
+    } catch (error) {
+      console.error("Error getting unclaimed users:", error);
+      res.status(500).json({ 
+        message: "Failed to get unclaimed users",
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  // Claim imported user data
+  app.post("/api/claim-user", requireAuth, async (req, res) => {
+    try {
+      const { importedUserId } = req.body;
+      
+      if (!importedUserId) {
+        return res.status(400).json({ message: "importedUserId is required" });
+      }
+
+      await storage.claimImportedUser(req.user!.id, importedUserId);
+      res.json({ message: "User data claimed successfully" });
+    } catch (error) {
+      console.error("Error claiming user:", error);
+      res.status(500).json({ 
+        message: "Failed to claim user data",
+        error: (error as Error).message 
+      });
+    }
+  });
+
   // Preview CSV data before import
   app.post("/api/import/csv/preview", requireAuth, async (req, res) => {
     try {

@@ -6,6 +6,7 @@ import GuidancePanel from "@/components/guidance-panel";
 import MonthlyGrid from "@/components/monthly-grid";
 import QuestionModal from "@/components/question-modal";
 import DayStatusModal from "@/components/day-status-modal";
+import ClaimDataBanner from "@/components/claim-data-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -163,6 +164,10 @@ export default function Dashboard() {
         {/* Content */}
         <div className="flex-1 overflow-auto p-6">
           <div className="max-w-7xl mx-auto space-y-6">
+          
+          {/* Claim Data Banner */}
+          <ClaimDataBanner />
+          
           {/* Guidance Panel */}
           <GuidancePanel />
 

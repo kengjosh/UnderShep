@@ -1,4 +1,4 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
   users,
@@ -46,6 +46,8 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getUnclaimedUsers(): Promise<Array<{ id: string; displayName: string; dailyLogCount: number }>>;
+  claimImportedUser(realUserId: string, importedUserId: string): Promise<void>;
   
   // Institution methods
   createInstitution(institution: InsertInstitution): Promise<Institution>;
@@ -694,6 +696,78 @@ export class DatabaseStorage implements IStorage {
     
     // If it's a single value (frequency or target)
     return { target: data.trim() };
+  }
+
+  async getUnclaimedUsers(): Promise<Array<{ id: string; displayName: string; dailyLogCount: number }>> {
+    // Get users with @example.com emails (imported users) who have daily logs
+    const result = await db
+      .select({
+        id: users.id,
+        displayName: users.displayName,
+        email: users.email,
+      })
+      .from(users)
+      .where(sql`${users.email} LIKE '%@example.com'`)
+      .execute();
+
+    // Get daily log counts for each user
+    const unclaimedUsers = [];
+    for (const user of result) {
+      const [countResult] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(dailyLogs)
+        .where(eq(dailyLogs.userId, user.id))
+        .execute();
+      
+      const dailyLogCount = countResult?.count || 0;
+      if (dailyLogCount > 0) {
+        unclaimedUsers.push({
+          id: user.id,
+          displayName: user.displayName,
+          dailyLogCount,
+        });
+      }
+    }
+
+    return unclaimedUsers;
+  }
+
+  async claimImportedUser(realUserId: string, importedUserId: string): Promise<void> {
+    // Transfer all data from imported user to real user
+    await db.transaction(async (tx) => {
+      // Update daily logs
+      await tx
+        .update(dailyLogs)
+        .set({ userId: realUserId })
+        .where(eq(dailyLogs.userId, importedUserId));
+
+      // Update questions
+      await tx
+        .update(questions)
+        .set({ fromUserId: realUserId })
+        .where(eq(questions.fromUserId, importedUserId));
+
+      // Update meetings
+      await tx
+        .update(meetings)
+        .set({ memberUserId: realUserId })
+        .where(eq(meetings.memberUserId, importedUserId));
+
+      // Update user discipline targets
+      await tx
+        .update(userDisciplineTargets)
+        .set({ userId: realUserId })
+        .where(eq(userDisciplineTargets.userId, importedUserId));
+
+      // Update memberships
+      await tx
+        .update(memberships)
+        .set({ userId: realUserId })
+        .where(eq(memberships.userId, importedUserId));
+
+      // Delete the imported user
+      await tx.delete(users).where(eq(users.id, importedUserId));
+    });
   }
 }
 
