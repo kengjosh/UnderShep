@@ -59,6 +59,45 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update community (admin only)
+  app.put("/api/communities/:id", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin role
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      // Validate input
+      const updateSchema = z.object({
+        name: z.string().min(1, "Name is required").max(100, "Name too long"),
+        description: z.string().max(500, "Description too long").optional(),
+      });
+      
+      const validated = updateSchema.parse(req.body);
+      
+      const updatedCommunity = await storage.updateCommunity(req.params.id, validated);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: req.params.id,
+        entity: "community",
+        entityId: req.params.id,
+        action: "update",
+        diff: validated,
+      });
+      
+      res.json(updatedCommunity);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Failed to update community:", error);
+      res.status(500).json({ message: "Failed to update community" });
+    }
+  });
+
   // Toggle progress lock (admin only)
   app.patch("/api/communities/:id/toggle-lock", requireAuth, async (req, res) => {
     try {

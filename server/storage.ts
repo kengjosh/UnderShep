@@ -56,6 +56,7 @@ export interface IStorage {
   getCommunity(id: string): Promise<Community | undefined>;
   getCommunityById(id: string): Promise<Community | undefined>;
   getCommunitiesByInstitution(institutionId: string): Promise<Community[]>;
+  updateCommunity(id: string, updates: Partial<Pick<Community, 'name' | 'description'>>): Promise<Community>;
   toggleCommunityProgressLock(id: string): Promise<Community>;
   
   // Subgroup methods
@@ -173,6 +174,20 @@ export class DatabaseStorage implements IStorage {
 
   async getCommunitiesByInstitution(institutionId: string): Promise<Community[]> {
     return await db.select().from(communities).where(eq(communities.institutionId, institutionId));
+  }
+
+  async updateCommunity(id: string, updates: Partial<Pick<Community, 'name' | 'description'>>): Promise<Community> {
+    const [updated] = await db
+      .update(communities)
+      .set(updates)
+      .where(eq(communities.id, id))
+      .returning();
+    
+    if (!updated) {
+      throw new Error("Community not found");
+    }
+    
+    return updated;
   }
 
   async toggleCommunityProgressLock(id: string): Promise<Community> {

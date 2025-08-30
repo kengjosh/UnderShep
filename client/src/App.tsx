@@ -15,6 +15,7 @@ import Meetings from "@/pages/meetings";
 import Subgroup from "@/pages/subgroup";
 import Reports from "@/pages/reports";
 import Admin from "@/pages/admin";
+import Profile from "@/pages/profile";
 
 function Router() {
   return (
@@ -26,6 +27,7 @@ function Router() {
       <ProtectedRoute path="/subgroup" component={Subgroup} />
       <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/admin" component={Admin} />
+      <ProtectedRoute path="/profile" component={Profile} />
       <Route path="/auth" component={AuthPage} />
       <Route path="/community-access" component={CommunityAccess} />
       <Route component={NotFound} />

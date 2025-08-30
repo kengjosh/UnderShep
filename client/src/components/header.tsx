@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, Search, User, Bell, LogOut, Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, Check, Clock, AlertCircle } from "lucide-react";
+import { Menu, User, Bell, LogOut, Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, Check, Clock, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -62,13 +62,6 @@ export default function Header() {
 
   return (
     <div className="w-full">
-      {/* Promotional Banner */}
-      <div className="bg-black text-white text-center py-2 px-4">
-        <p className="text-sm font-medium">
-          WELCOME TO WAYMARK - FAITHFULLY TRACKING YOUR SPIRITUAL JOURNEY
-        </p>
-      </div>
-
       {/* Main Header */}
       <header className="bg-white dark:bg-card border-b border-border px-2 sm:px-4 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -182,15 +175,6 @@ export default function Header() {
 
           {/* Right - Action Icons */}
           <div className="flex items-center space-x-1 sm:space-x-2">
-            {/* Search */}
-            <Button 
-              variant="ghost" 
-              size="icon"
-              data-testid="button-search"
-            >
-              <Search className="h-5 w-5" />
-            </Button>
-
             {/* User Profile Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -220,6 +204,10 @@ export default function Header() {
                 <DropdownMenuItem onClick={() => setLocation("/profile")}>
                   <User className="w-4 h-4 mr-2" />
                   Profile Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/community-access")}>
+                  <Users className="w-4 h-4 mr-2" />
+                  Switch Communities
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/admin")}>
                   <Settings className="w-4 h-4 mr-2" />
