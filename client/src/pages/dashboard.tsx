@@ -48,11 +48,6 @@ export default function Dashboard() {
     enabled: !!selectedUserId
   });
 
-  // Get user daily logs
-  const { data: dailyLogs } = useQuery({
-    queryKey: ["/api/users", selectedUserId, "daily-logs"],
-    enabled: !!selectedUserId
-  });
 
   // Set default selected user to current user
   useEffect(() => {
@@ -245,55 +240,6 @@ export default function Dashboard() {
               </Card>
             )}
 
-            {/* User Daily Logs Summary */}
-            {dailyLogs && dailyLogs.length > 0 && (
-              <Card className="border-0 shadow-xl bg-gradient-to-br from-secondary/5 via-card to-accent/5 backdrop-blur-sm">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center text-xl font-bold bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">
-                    <TrendingUp className="w-6 h-6 mr-3 text-secondary" />
-                    {canEdit ? 'My Daily Logs Summary' : `${selectedUser?.displayName}'s Daily Logs Summary`}
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground mt-1">Recent tracking activity and monthly summaries</p>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="space-y-4">
-                    {dailyLogs.slice(0, 3).map((log: any) => (
-                      <div key={log.id} className="p-4 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-xl border border-border/50 shadow-sm">
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="font-semibold text-lg">{months.find(m => m.value === log.month)?.label} {log.year}</h3>
-                          <Badge variant="outline" className="text-xs">
-                            {Object.keys(log.entries || {}).length} disciplines tracked
-                          </Badge>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
-                          {Object.entries(log.entries || {}).map(([discipline, data]: [string, any]) => {
-                            const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-                            const targetValue = data?.target || 'Not set';
-                            
-                            return (
-                              <div key={discipline} className="text-center p-2 bg-muted/30 rounded-lg">
-                                <div className="text-xs font-medium text-primary/80 mb-1">{displayName}</div>
-                                <div className="text-sm font-semibold">{String(targetValue)}</div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-3 pt-3 border-t border-border/30">
-                          <div className="flex items-center justify-between text-sm text-muted-foreground">
-                            <span>Log updated: {new Date(log.updatedAt).toLocaleDateString()}</span>
-                            <span className="text-xs">
-                              {Object.keys(log.dayStatus || {}).length > 0 
-                                ? `${Object.keys(log.dayStatus).length} days logged` 
-                                : 'No daily entries yet'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
 
             {/* Monthly Grid */}
             <MonthlyGrid 

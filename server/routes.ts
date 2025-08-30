@@ -44,20 +44,22 @@ export function registerRoutes(app: Express): Server {
     try {
       // Get user's first membership with community data
       const memberships = await storage.getUserMemberships(req.user!.id);
-      console.log("Community info - memberships:", memberships);
       
       if (!memberships || memberships.length === 0) {
         return res.status(404).json({ message: "No community membership found" });
       }
       
-      // Get the community by ID from the membership
-      const community = await storage.getCommunityById(memberships[0].communityId);
-      console.log("Community info - community:", community);
-      
-      if (!community) {
-        return res.status(404).json({ message: "Community not found" });
+      // Return the community data from the membership if available
+      if (memberships[0].community) {
+        res.json(memberships[0].community);
+      } else {
+        // Fallback to direct query
+        const community = await storage.getCommunityById(memberships[0].communityId);
+        if (!community) {
+          return res.status(404).json({ message: "Community not found" });
+        }
+        res.json(community);
       }
-      res.json(community);
     } catch (error) {
       console.error("Error fetching community info:", error);
       res.status(500).json({ message: "Failed to fetch community info" });
@@ -417,6 +419,42 @@ export function registerRoutes(app: Express): Server {
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to update role" });
+    }
+  });
+
+  // Get community stats
+  app.get("/api/communities/:id/stats", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if user has access to this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, id);
+      if (!membership) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      // Get total members
+      const members = await storage.getCommunityMembers(id);
+      const totalMembers = members.length;
+      
+      // Count commanders
+      const totalCommanders = members.filter(m => m.role === 'Commander').length;
+      
+      // Count moderators
+      const totalModerators = members.filter(m => m.role === 'CommunityModerator').length;
+      
+      // Count admins
+      const totalAdmins = members.filter(m => ['SuperAdmin', 'InstitutionAdmin'].includes(m.role)).length;
+      
+      res.json({
+        totalMembers,
+        totalCommanders,
+        totalModerators,
+        totalAdmins
+      });
+    } catch (error) {
+      console.error("Failed to fetch community stats:", error);
+      res.status(500).json({ message: "Failed to fetch community stats" });
     }
   });
 

@@ -88,6 +88,49 @@ export default function Admin() {
     });
   };
 
+  // Admin button handlers
+  const handleCreateSubgroup = () => {
+    toast({
+      title: "Create Subgroup",
+      description: "Subgroup creation functionality coming soon. You can manage subgroups through the member management table for now.",
+    });
+  };
+
+  const handleManageSubgroups = () => {
+    toast({
+      title: "Manage Subgroups", 
+      description: "Use the Members tab to assign Commander roles and organize subgroups.",
+    });
+  };
+
+  const handleEditGuidance = () => {
+    toast({
+      title: "Guidance Panel Editor",
+      description: "Guidance content editor coming soon. Community guidelines are currently set in Community Settings.",
+    });
+  };
+
+  const handleOpenEditor = () => {
+    toast({
+      title: "Content Editor",
+      description: "Advanced content editor coming soon. Use Community Settings for basic guidelines.",
+    });
+  };
+
+  const handleGenerateReport = () => {
+    toast({
+      title: "Generate Report",
+      description: "Report generation coming soon. You can export member data from the Members tab.",
+    });
+  };
+
+  const handleViewReports = () => {
+    toast({
+      title: "View Reports",
+      description: "Detailed analytics coming soon. Basic member stats are available in the Overview tab.",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -331,7 +374,7 @@ export default function Admin() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Subgroup Management</CardTitle>
-                  <Button>
+                  <Button onClick={handleCreateSubgroup} data-testid="button-create-subgroup">
                     <Shield className="mr-2 h-4 w-4" />
                     Create Subgroup
                   </Button>
@@ -343,7 +386,7 @@ export default function Admin() {
                     <p className="text-muted-foreground mb-4">
                       Create and manage subgroups, assign commanders, and organize your community.
                     </p>
-                    <Button>
+                    <Button onClick={handleManageSubgroups} data-testid="button-manage-subgroups">
                       Manage Subgroups
                     </Button>
                   </div>
@@ -355,7 +398,7 @@ export default function Admin() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Guidance Panel Editor</CardTitle>
-                  <Button>
+                  <Button onClick={handleEditGuidance} data-testid="button-edit-guidance">
                     <Settings className="mr-2 h-4 w-4" />
                     Edit Content
                   </Button>
@@ -367,7 +410,7 @@ export default function Admin() {
                     <p className="text-muted-foreground mb-4">
                       Customize the spiritual discipline guidelines shown to all community members.
                     </p>
-                    <Button>
+                    <Button onClick={handleOpenEditor} data-testid="button-open-editor">
                       Open Editor
                     </Button>
                   </div>
@@ -379,7 +422,7 @@ export default function Admin() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Community Reports</CardTitle>
-                  <Button>
+                  <Button onClick={handleGenerateReport} data-testid="button-generate-report">
                     <BarChart3 className="mr-2 h-4 w-4" />
                     Generate Report
                   </Button>
@@ -391,7 +434,7 @@ export default function Admin() {
                     <p className="text-muted-foreground mb-4">
                       View community progress reports, completion rates, and engagement metrics.
                     </p>
-                    <Button>
+                    <Button onClick={handleViewReports} data-testid="button-view-reports">
                       View Reports
                     </Button>
                   </div>

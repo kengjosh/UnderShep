@@ -31,11 +31,6 @@ export default function Tracking() {
     enabled: !!selectedUserId
   });
 
-  // Get user daily logs
-  const { data: dailyLogs } = useQuery({
-    queryKey: ["/api/users", selectedUserId, "daily-logs"],
-    enabled: !!selectedUserId
-  });
 
   // Set default selected user to current user when user data loads
   React.useEffect(() => {
