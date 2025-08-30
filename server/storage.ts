@@ -39,7 +39,7 @@ import { pool } from "./db";
 const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: any;
   
   // User methods
   getUser(id: string): Promise<User | undefined>;
@@ -105,7 +105,7 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: any;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({ 
@@ -134,7 +134,7 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values({
         email: insertUser.email,
-        passwordHash: insertUser.passwordHash,
+        passwordHash: insertUser.password,
         displayName: insertUser.displayName,
       })
       .returning();
@@ -316,7 +316,10 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)
-      .values(insertQuestion)
+      .values({
+        ...insertQuestion,
+        tags: insertQuestion.tags || []
+      })
       .returning();
     return question;
   }

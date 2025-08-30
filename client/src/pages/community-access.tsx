@@ -27,11 +27,7 @@ export default function CommunityAccess() {
     queryKey: ["/api/memberships"],
   });
 
-  // If user already has community access, redirect to dashboard
-  if (memberships && memberships.length > 0) {
-    setLocation("/");
-    return null;
-  }
+  // Note: Allow users with existing memberships to access this page to switch communities
 
   // Join community by invitation code
   const joinCommunityMutation = useMutation({
