@@ -26,6 +26,11 @@ export default function Admin() {
     queryKey: ["/api/communities/info"],
   });
 
+  // Get stats for the community settings display
+  const { data: stats } = useQuery({
+    queryKey: ["/api/communities/default/stats"]
+  });
+
   // Get community members
   const { data: communityMembers } = useQuery({
     queryKey: ["/api/communities/default/members"]
