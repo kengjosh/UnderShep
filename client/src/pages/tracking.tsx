@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, Target, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, CheckCircle } from "lucide-react";
+import { Calendar, Target, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 const dailyDisciplines = [
@@ -156,6 +156,27 @@ export default function Tracking() {
             </Card>
           ) : (
             <>
+              {/* Quick Daily Check-in */}
+              {canEdit && isCurrentMonth && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5" />
+                    Quick Daily Check-in
+                  </h2>
+                  <DisciplineCarousel
+                    mode="checkin"
+                    month={selectedMonth}
+                    year={selectedYear}
+                    userId={selectedUserId || user?.id || ""}
+                    canEdit={canEdit}
+                    dailyLog={dailyLog}
+                    onStatusUpdate={() => {
+                      // Refresh data after status update
+                    }}
+                  />
+                </div>
+              )}
+
               {/* Monthly Progress */}
               <div>
                 <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
