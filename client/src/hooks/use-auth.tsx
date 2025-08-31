@@ -4,7 +4,6 @@ import {
   useMutation,
   UseMutationResult,
 } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +27,6 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
   const {
     data: user,
     error,
@@ -139,8 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       // Explicitly set user to null
       queryClient.setQueryData(["/api/user"], null);
-      // Redirect to auth page
-      setLocation("/auth");
+      // Force a page reload to redirect to auth
+      window.location.href = "/auth";
       toast({
         title: "Signed out successfully",
         description: "You have been signed out of your account.",
