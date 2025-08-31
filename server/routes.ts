@@ -718,6 +718,62 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update subgroup commander
+  app.patch("/api/subgroups/:id/commander", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { commanderId } = req.body;
+      
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const subgroup = await storage.updateSubgroupCommander(id, commanderId);
+      if (!subgroup) {
+        return res.status(404).json({ message: "Subgroup not found" });
+      }
+      
+      res.json(subgroup);
+    } catch (error) {
+      console.error("Failed to update commander:", error);
+      res.status(500).json({ message: "Failed to update commander" });
+    }
+  });
+
+  // Assign member to subgroup
+  app.patch("/api/users/:userId/subgroup", requireAuth, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { subgroupId } = req.body;
+      
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      await storage.assignMemberToSubgroup(userId, subgroupId);
+      res.json({ message: "Member assigned to subgroup successfully" });
+    } catch (error) {
+      console.error("Failed to assign member:", error);
+      res.status(500).json({ message: "Failed to assign member to subgroup" });
+    }
+  });
+
+  // Get subgroup members
+  app.get("/api/subgroups/:id/members", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const members = await storage.getSubgroupMembers(id);
+      res.json(members);
+    } catch (error) {
+      console.error("Failed to fetch subgroup members:", error);
+      res.status(500).json({ message: "Failed to fetch subgroup members" });
+    }
+  });
+
   // Generate invite code
   app.post("/api/communities/:id/invite-codes", requireAuth, async (req, res) => {
     try {

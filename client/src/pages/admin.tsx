@@ -2,6 +2,7 @@ import { useState } from "react";
 import Header from "@/components/header";
 import MemberManagement from "@/components/member-management";
 import ImportWizard from "@/components/import-wizard";
+import SubgroupManagement from "@/components/subgroup-management";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -567,16 +568,7 @@ export default function Admin() {
                   </Button>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-center py-12">
-                    <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Subgroup Organization</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Create and manage subgroups, assign commanders, and organize your community.
-                    </p>
-                    <Button onClick={handleManageSubgroups} data-testid="button-manage-subgroups">
-                      Manage Subgroups
-                    </Button>
-                  </div>
+                  <SubgroupManagement />
                 </CardContent>
               </Card>
             </TabsContent>

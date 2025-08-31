@@ -70,6 +70,9 @@ export interface IStorage {
   createSubgroup(subgroup: InsertSubgroup): Promise<Subgroup>;
   getSubgroup(id: string): Promise<Subgroup | undefined>;
   getSubgroupsByCommunity(communityId: string): Promise<Subgroup[]>;
+  updateSubgroupCommander(subgroupId: string, commanderId: string): Promise<Subgroup | undefined>;
+  assignMemberToSubgroup(userId: string, subgroupId: string | null): Promise<void>;
+  getSubgroupMembers(subgroupId: string): Promise<any[]>;
   
   // Membership methods
   createMembership(membership: InsertMembership): Promise<Membership>;
@@ -264,6 +267,36 @@ export class DatabaseStorage implements IStorage {
 
   async getSubgroupsByCommunity(communityId: string): Promise<Subgroup[]> {
     return await db.select().from(subgroups).where(eq(subgroups.communityId, communityId));
+  }
+
+  async updateSubgroupCommander(subgroupId: string, commanderId: string): Promise<Subgroup | undefined> {
+    const [subgroup] = await db
+      .update(subgroups)
+      .set({ commanderId })
+      .where(eq(subgroups.id, subgroupId))
+      .returning();
+    return subgroup;
+  }
+
+  async assignMemberToSubgroup(userId: string, subgroupId: string | null): Promise<void> {
+    await db
+      .update(memberships)
+      .set({ subgroupId })
+      .where(eq(memberships.userId, userId));
+  }
+
+  async getSubgroupMembers(subgroupId: string): Promise<any[]> {
+    return await db
+      .select({
+        id: users.id,
+        displayName: users.displayName,
+        email: users.email,
+        role: memberships.role,
+        subgroupId: memberships.subgroupId,
+      })
+      .from(users)
+      .innerJoin(memberships, eq(memberships.userId, users.id))
+      .where(eq(memberships.subgroupId, subgroupId));
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {

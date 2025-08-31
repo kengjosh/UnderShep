@@ -260,6 +260,9 @@ export default function MemberManagement() {
                     </div>
                   </div>
                   <div className="flex items-center space-x-3">
+                    <div className="text-sm text-muted-foreground">
+                      {member.subgroupId ? `Subgroup: ${member.subgroupId.slice(0, 8)}...` : 'No subgroup'}
+                    </div>
                     <Badge 
                       variant={member.role === 'Member' ? 'secondary' : 'default'}
                       className={
