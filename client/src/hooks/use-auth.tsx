@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useEffect } from "react";
 import {
   useQuery,
   useMutation,
@@ -7,6 +7,7 @@ import {
 import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { handleRedirect } from "@/lib/handleRedirect";
 
 type AuthContextType = {
   user: SelectUser | null;
@@ -15,11 +16,15 @@ type AuthContextType = {
   loginMutation: UseMutationResult<SelectUser, Error, LoginData>;
   logoutMutation: UseMutationResult<void, Error, void>;
   registerMutation: UseMutationResult<SelectUser, Error, InsertUser>;
+  googleAuthMutation: UseMutationResult<SelectUser, Error, GoogleAuthData>;
 };
+
+type GoogleAuthData = { email: string; displayName: string; firebaseUid: string };
 
 type LoginData = { username: string; password: string };
 
 export const AuthContext = createContext<AuthContextType | null>(null);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const {
@@ -30,6 +35,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
+
+  const googleAuthMutation = useMutation({
+    mutationFn: async (credentials: GoogleAuthData) => {
+      const res = await apiRequest("POST", "/api/auth/google", credentials);
+      return await res.json();
+    },
+    onSuccess: (user: SelectUser) => {
+      queryClient.setQueryData(["/api/user"], user);
+      toast({
+        title: "Welcome to UnderShep!",
+        description: "Successfully signed in with Google",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Google Sign In failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle Firebase redirect result on page load
+  useEffect(() => {
+    handleRedirect().then((result) => {
+      if (result?.user) {
+        // User signed in with Google, send to backend
+        googleAuthMutation.mutate({
+          email: result.user.email!,
+          displayName: result.user.displayName!,
+          firebaseUid: result.user.uid,
+        });
+      }
+    }).catch((error) => {
+      console.error("Firebase redirect error:", error);
+      toast({
+        title: "Authentication error",
+        description: "Failed to sign in with Google",
+        variant: "destructive",
+      });
+    });
+  }, [googleAuthMutation]);
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
@@ -90,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginMutation,
         logoutMutation,
         registerMutation,
+        googleAuthMutation,
       }}
     >
       {children}

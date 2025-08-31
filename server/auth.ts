@@ -144,4 +144,44 @@ export function setupAuth(app: Express) {
       res.status(201).json(newUser);
     });
   });
+
+  // Firebase Google Auth integration
+  app.post("/api/auth/google", async (req, res, next) => {
+    const { email, displayName, firebaseUid } = req.body;
+    
+    if (!email || !displayName || !firebaseUid) {
+      return res.status(400).send("Missing required fields");
+    }
+
+    // Check if user already exists with this email
+    let user = await storage.getUserByEmail(email);
+    
+    if (!user) {
+      // Check if there's an imported user with this display name that can be claimed
+      const existingUserByName = await storage.getUserByDisplayName(displayName);
+      if (existingUserByName && existingUserByName.email.includes('@example.com')) {
+        // Create new real user
+        user = await storage.createUser({
+          email: email,
+          displayName: displayName,
+          password: "", // No password needed for Google auth users
+        });
+
+        // Transfer all data from imported user to new user
+        await storage.claimImportedUser(user.id, existingUserByName.id);
+      } else {
+        // Create new user
+        user = await storage.createUser({
+          email: email,
+          displayName: displayName,
+          password: "", // No password needed for Google auth users
+        });
+      }
+    }
+
+    req.login(user, (err) => {
+      if (err) return next(err);
+      res.status(200).json(user);
+    });
+  });
 }
