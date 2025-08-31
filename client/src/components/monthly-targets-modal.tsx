@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,27 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
     silenceHour: false,
   });
 
+  // Load current discipline targets
+  const { data: currentTargets } = useQuery({
+    queryKey: ["/api/users", userId, "discipline-targets"],
+    enabled: isOpen && !!userId
+  });
+
+  // Pre-populate form with current values when modal opens
+  useEffect(() => {
+    if (currentTargets && isOpen) {
+      const targets = currentTargets as any; // Type assertion for discipline targets
+      setTargets({
+        prayerMinutesTarget: targets.morningIntimacy ? parseInt(targets.morningIntimacy.replace('mins', '')) || 45 : 45,
+        monthlyRetreat: targets.monthlyRetreat === 'Yes',
+        prayerWalk: targets.prayerWalk === 'Yes',
+        evangelism: targets.evangelism === 'Yes', 
+        completionOfNewTestament: targets.completionOfNewTestament === 'Yes',
+        silenceHour: targets.silenceHour === 'Yes',
+      });
+    }
+  }, [currentTargets, isOpen]);
+
   const updateTargetsMutation = useMutation({
     mutationFn: async (data: typeof targets) => {
       const res = await apiRequest("POST", "/api/users/monthly-targets", {
@@ -38,7 +59,8 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/users", userId, "monthly-targets"] });
+      // Invalidate discipline targets so they refresh in the "My Discipline Targets & Expectations" section
+      queryClient.invalidateQueries({ queryKey: ["/api/users", userId, "discipline-targets"] });
       onClose();
     },
   });

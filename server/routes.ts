@@ -455,6 +455,36 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update monthly targets endpoint  
+  app.post("/api/users/monthly-targets", requireAuth, async (req, res) => {
+    try {
+      const { month, year, userId, ...targets } = req.body;
+      
+      // Only allow users to update their own targets
+      if (userId !== req.user!.id) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
+      // Map monthly targets to discipline target fields
+      const disciplineData = {
+        userId: userId,
+        communityId: 'default',
+        morningIntimacy: targets.prayerMinutesTarget ? `${targets.prayerMinutesTarget}mins` : null,
+        monthlyRetreat: targets.monthlyRetreat ? 'Yes' : null,
+        prayerWalk: targets.prayerWalk ? 'Yes' : null,
+        evangelism: targets.evangelism ? 'Yes' : null,
+        completionOfNewTestament: targets.completionOfNewTestament ? 'Yes' : null,
+        silenceHour: targets.silenceHour ? 'Yes' : null,
+      };
+      
+      const updatedTargets = await storage.createOrUpdateUserDisciplineTargets(disciplineData);
+      res.json(updatedTargets);
+    } catch (error) {
+      console.error("Failed to update monthly targets:", error);
+      res.status(500).json({ message: "Failed to update monthly targets" });
+    }
+  });
+
   // Get user daily logs
   app.get("/api/users/:userId/daily-logs", requireAuth, async (req, res) => {
     try {
