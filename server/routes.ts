@@ -710,7 +710,9 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/communities/:id/subgroups", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
+      console.log(`Fetching subgroups for community: ${id}`);
       const subgroups = await storage.getSubgroupsByCommunity(id);
+      console.log(`Found ${subgroups.length} subgroups:`, subgroups);
       res.json(subgroups);
     } catch (error) {
       console.error("Failed to fetch subgroups:", error);

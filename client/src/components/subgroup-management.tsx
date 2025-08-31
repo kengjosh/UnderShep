@@ -18,8 +18,10 @@ export default function SubgroupManagement() {
   const { toast } = useToast();
 
   // Get subgroups
-  const { data: subgroups, isLoading: loadingSubgroups } = useQuery({
+  const { data: subgroups, isLoading: loadingSubgroups, error: subgroupsError } = useQuery({
     queryKey: ["/api/communities/default/subgroups"],
+    retry: 1,
+    staleTime: 0, // Don't use cached data
   });
 
   // Get community members
@@ -101,8 +103,29 @@ export default function SubgroupManagement() {
     );
   }
 
+  if (subgroupsError) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-red-600">Error loading subgroups: {subgroupsError.message}</p>
+        <Button 
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] })}
+          className="mt-2"
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  console.log("Subgroups data:", subgroups);
+  console.log("Community members data:", communityMembers);
+
   return (
     <div className="space-y-6">
+      <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
+        Debug: {subgroups ? `${subgroups.length} subgroups loaded` : 'No subgroups'} | {communityMembers ? `${communityMembers.length} members loaded` : 'No members'}
+      </div>
+      
       {/* Subgroup List */}
       {subgroups && subgroups.length > 0 ? (
         <div className="space-y-4">

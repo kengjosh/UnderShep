@@ -335,13 +335,14 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(memberships).where(eq(memberships.communityId, communityId));
   }
 
-  async getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string }>> {
+  async getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string; subgroupId?: string | null }>> {
     const result = await db
       .select({
         id: users.id,
         email: users.email,
         displayName: users.displayName,
         role: memberships.role,
+        subgroupId: memberships.subgroupId,
       })
       .from(memberships)
       .innerJoin(users, eq(memberships.userId, users.id))

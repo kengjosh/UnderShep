@@ -96,6 +96,7 @@ export default function Admin() {
       return await res.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] });
       toast({
         title: "Subgroup Created",
         description: "Subgroup has been created successfully. Use the Members tab to assign commanders and members.",
