@@ -37,16 +37,30 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
     enabled: isOpen && !!userId
   });
 
+  // Helper function to parse targets (handles both JSON and plain string formats)
+  const parseTarget = (target: string | null) => {
+    if (!target) return "";
+    try {
+      const parsed = JSON.parse(target);
+      if (typeof parsed === 'object' && parsed.target) {
+        return parsed.target;
+      }
+      return target;
+    } catch (e) {
+      return target;
+    }
+  };
+
   // Pre-populate form with current values when modal opens
   useEffect(() => {
     if (currentTargets && isOpen) {
       const targets = currentTargets as any; // Type assertion for discipline targets
       setTargets({
-        bibleReading: targets.bibleReading || "",
-        fasting: targets.fasting || "",
-        morningIntimacy: targets.morningIntimacy || "",
-        midnightPrayer: targets.midnightPrayer || "",
-        meditation: targets.meditation || "",
+        bibleReading: parseTarget(targets.bibleReading),
+        fasting: parseTarget(targets.fasting),
+        morningIntimacy: parseTarget(targets.morningIntimacy),
+        midnightPrayer: parseTarget(targets.midnightPrayer),
+        meditation: parseTarget(targets.meditation),
         monthlyRetreat: targets.monthlyRetreat === 'Yes',
         prayerWalk: targets.prayerWalk === 'Yes',
         evangelism: targets.evangelism === 'Yes', 
