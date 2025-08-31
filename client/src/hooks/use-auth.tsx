@@ -8,6 +8,7 @@ import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema
 import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { handleRedirect } from "@/lib/handleRedirect";
+import { auth } from "@/lib/firebase";
 
 type AuthContextType = {
   user: SelectUser | null;
@@ -130,6 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
+      // Sign out from Firebase first
+      try {
+        await auth.signOut();
+      } catch (error) {
+        console.error("Firebase signout error:", error);
+      }
+      // Then sign out from our backend
       await apiRequest("POST", "/api/logout");
     },
     onSuccess: () => {
