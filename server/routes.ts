@@ -184,10 +184,10 @@ export function registerRoutes(app: Express): Server {
       const currentUser = req.user!;
       const currentName = currentUser.displayName.toLowerCase().trim();
       
-      // Get all imported users (with @example.com emails) to check for potential matches
+      // Get all imported users (users where email equals displayName, indicating imported data)
       const allUsers = await storage.getAllUsers();
       const importedUsers = allUsers.filter((user: any) => 
-        user.email.includes('@example.com') && user.id !== currentUser.id
+        user.email === user.displayName && user.id !== currentUser.id
       );
       
       let claimInfo = null;
