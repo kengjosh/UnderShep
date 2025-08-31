@@ -21,7 +21,7 @@ export default function CommunityAccess() {
   const [inviteCode, setInviteCode] = useState("");
   const [communityName, setCommunityName] = useState("");
   const [communityDescription, setCommunityDescription] = useState("");
-  const [claimInfo, setClaimInfo] = useState<{ canClaim: boolean; importedUserId: string; importedUserEmail: string } | null>(null);
+  const [claimInfo, setClaimInfo] = useState<{ canClaim: boolean; importedUserId: string; importedUserEmail: string; importedUserName?: string } | null>(null);
 
   // Check if user already has community access
   const { data: memberships } = useQuery<any[]>({
@@ -423,7 +423,12 @@ export default function CommunityAccess() {
                   Account Found!
                 </CardTitle>
                 <p className="text-slate-600 dark:text-slate-400 text-sm">
-                  We found existing account data for <strong>{user?.displayName}</strong>
+                  We found existing account data that matches <strong>{user?.displayName}</strong>
+                  {claimInfo?.importedUserName && claimInfo.importedUserName !== user?.displayName && (
+                    <span className="block text-xs mt-1 text-slate-500">
+                      Previously saved as: <strong>{claimInfo.importedUserName}</strong>
+                    </span>
+                  )}
                 </p>
               </CardHeader>
               <CardContent className="space-y-6">

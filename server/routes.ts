@@ -180,21 +180,57 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "You are already a member of this community" });
       }
 
-      // Check for claimable accounts before joining
+      // Check for claimable accounts before joining with flexible name matching
       const currentUser = req.user!;
-      const existingImportedUser = await storage.getUserByDisplayName(currentUser.displayName);
+      const currentName = currentUser.displayName.toLowerCase().trim();
+      
+      // Get all imported users (with @example.com emails) to check for potential matches
+      const allUsers = await storage.getAllUsers();
+      const importedUsers = allUsers.filter((user: any) => 
+        user.email.includes('@example.com') && user.id !== currentUser.id
+      );
       
       let claimInfo = null;
-      if (existingImportedUser && existingImportedUser.id !== currentUser.id) {
-        // Check if this is an imported user (has @example.com email)
-        const isImported = existingImportedUser.email.includes('@example.com');
-        if (isImported) {
-          claimInfo = {
-            canClaim: true,
-            importedUserId: existingImportedUser.id,
-            importedUserEmail: existingImportedUser.email
-          };
+      
+      // Function to check if names are similar enough to be considered a match
+      const isNameMatch = (name1: string, name2: string): boolean => {
+        const n1 = name1.toLowerCase().trim();
+        const n2 = name2.toLowerCase().trim();
+        
+        // Exact match
+        if (n1 === n2) return true;
+        
+        // One name contains the other (for abbreviations like "Josh" vs "Joshua")
+        if (n1.includes(n2) || n2.includes(n1)) return true;
+        
+        // Check if they share significant words (ignoring common short words)
+        const words1 = n1.split(/\s+/).filter(w => w.length > 2);
+        const words2 = n2.split(/\s+/).filter(w => w.length > 2);
+        
+        // If any significant word matches, consider it a potential match
+        for (const word1 of words1) {
+          for (const word2 of words2) {
+            if (word1 === word2 || word1.includes(word2) || word2.includes(word1)) {
+              return true;
+            }
+          }
         }
+        
+        return false;
+      };
+      
+      // Find potential match among imported users
+      const matchedUser = importedUsers.find((user: any) => 
+        isNameMatch(currentName, user.displayName)
+      );
+      
+      if (matchedUser) {
+        claimInfo = {
+          canClaim: true,
+          importedUserId: matchedUser.id,
+          importedUserEmail: matchedUser.email,
+          importedUserName: matchedUser.displayName
+        };
       }
 
       // Add user to community
