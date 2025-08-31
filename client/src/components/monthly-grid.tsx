@@ -4,6 +4,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CheckCircle, X, Minus, Heart, Clock } from "lucide-react";
 
 interface MonthlyGridProps {
   month: number;
@@ -44,6 +46,14 @@ const statusLabels = {
   FeelingTired: "T",
   Blank: "-",
 };
+
+const statusOptions = [
+  { value: "Yes", label: "Yes", color: "bg-green-500 hover:bg-green-600", icon: CheckCircle },
+  { value: "Partially", label: "Partial", color: "bg-yellow-500 hover:bg-yellow-600", icon: Minus },
+  { value: "No", label: "No", color: "bg-red-500 hover:bg-red-600", icon: X },
+  { value: "Sick", label: "Sick", color: "bg-blue-500 hover:bg-blue-600", icon: Heart },
+  { value: "FeelingTired", label: "Tired", color: "bg-purple-500 hover:bg-purple-600", icon: Clock },
+];
 
 export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true, selectedUserId }: MonthlyGridProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -96,6 +106,30 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     if (!disciplineStatus) return "Blank";
     
     return disciplineStatus[day] || "Blank";
+  };
+
+  const handleStatusUpdate = async (discipline: string, day: number, status: string) => {
+    // Only allow editing if user can edit AND it's their own data (not viewing someone else's)
+    if (isLocked || !canEdit || selectedUserId) return;
+    
+    const currentDayStatus = dailyLog?.dayStatus || {};
+    const disciplineStatus = currentDayStatus[discipline] || {};
+    
+    const updatedLog = {
+      communityId: "default",
+      month,
+      year,
+      entries: dailyLog?.entries || {},
+      dayStatus: {
+        ...currentDayStatus,
+        [discipline]: {
+          ...disciplineStatus,
+          [day]: status,
+        },
+      },
+    };
+
+    updateDailyLogMutation.mutate(updatedLog);
   };
 
   const handleCellClick = (discipline: string, day: number) => {
@@ -203,14 +237,53 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
                     
                     return (
                       <td key={day} className="text-center p-0.5 md:p-1">
-                        <div
-                          className={`w-6 h-6 md:w-8 md:h-8 mx-auto rounded border ${isLocked || !canEdit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${statusClass} flex items-center justify-center font-semibold text-xs md:text-sm transition-all active:scale-95`}
-                          onClick={() => handleCellClick(discipline.key, day)}
-                          data-testid={`cell-${discipline.key}-${day}`}
-                          title={`${discipline.label} - Day ${day}: ${status}`}
-                        >
-                          {statusLabel}
-                        </div>
+                        {isLocked || !canEdit || selectedUserId ? (
+                          <div
+                            className={`w-6 h-6 md:w-8 md:h-8 mx-auto rounded border cursor-not-allowed opacity-60 ${statusClass} flex items-center justify-center font-semibold text-xs md:text-sm`}
+                            data-testid={`cell-${discipline.key}-${day}`}
+                            title={`${discipline.label} - Day ${day}: ${status}`}
+                          >
+                            {statusLabel}
+                          </div>
+                        ) : (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <div
+                                className={`w-6 h-6 md:w-8 md:h-8 mx-auto rounded border cursor-pointer ${statusClass} flex items-center justify-center font-semibold text-xs md:text-sm transition-all hover:scale-105 active:scale-95`}
+                                data-testid={`cell-${discipline.key}-${day}`}
+                                title={`${discipline.label} - Day ${day}: ${status}`}
+                              >
+                                {statusLabel}
+                              </div>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-60 p-2" align="center">
+                              <div className="text-sm font-medium mb-3 text-center">
+                                {discipline.label} - Day {day}
+                              </div>
+                              <div className="grid grid-cols-1 gap-2">
+                                {statusOptions.map((option) => {
+                                  const IconComponent = option.icon;
+                                  return (
+                                    <Button
+                                      key={option.value}
+                                      variant="outline"
+                                      size="sm"
+                                      className={`${option.color} text-white border-0 justify-start space-x-2 h-10 transition-all hover:shadow-md`}
+                                      onClick={() => handleStatusUpdate(discipline.key, day, option.value)}
+                                      data-testid={`status-${option.value}-${discipline.key}-${day}`}
+                                    >
+                                      <IconComponent className="w-4 h-4" />
+                                      <span>{option.label}</span>
+                                      {status === option.value && (
+                                        <span className="ml-auto text-xs opacity-80">✓</span>
+                                      )}
+                                    </Button>
+                                  );
+                                })}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        )}
                       </td>
                     );
                   })}
