@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Redirect } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +14,7 @@ import { z } from "zod";
 import { insertUserSchema } from "@shared/schema";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 import appIcon from "@assets/ChatGPT Image Aug 29, 2025, 05_16_49 PM_1756503508770.png";
-import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Users, Check, Cross, BookOpen, MessageCircle, Calendar, Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, CheckCircle2, UserCheck } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -34,6 +36,8 @@ export default function AuthPage() {
   const [activeTab, setActiveTab] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [nameCheckResult, setNameCheckResult] = useState<{ exists: boolean; canClaim: boolean; userId?: string } | null>(null);
+  const [showClaimForm, setShowClaimForm] = useState(false);
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -53,6 +57,29 @@ export default function AuthPage() {
     },
   });
 
+  // Check name mutation
+  const checkNameMutation = useMutation({
+    mutationFn: async (displayName: string) => {
+      const res = await apiRequest('POST', '/api/check-name', { displayName });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      setNameCheckResult(data);
+    },
+  });
+
+  // Claim user mutation
+  const claimMutation = useMutation({
+    mutationFn: async (data: { email: string; password: string; displayName: string; importedUserId: string }) => {
+      const res = await apiRequest('POST', '/api/claim', data);
+      return await res.json();
+    },
+    onSuccess: (user) => {
+      // The user should now be logged in automatically
+      window.location.reload();
+    },
+  });
+
   // Redirect if already logged in
   if (user) {
     return <Redirect to="/" />;
@@ -67,7 +94,39 @@ export default function AuthPage() {
 
   const onRegister = (data: RegisterForm) => {
     const { confirmPassword, ...registerData } = data;
+    
+    // If we found a claimable user, show claim form instead
+    if (nameCheckResult?.canClaim) {
+      setShowClaimForm(true);
+      return;
+    }
+    
     registerMutation.mutate(registerData);
+  };
+
+  const onClaim = (data: RegisterForm) => {
+    const { confirmPassword, ...claimData } = data;
+    if (nameCheckResult?.userId) {
+      claimMutation.mutate({
+        ...claimData,
+        importedUserId: nameCheckResult.userId,
+      });
+    }
+  };
+
+  // Check name when display name changes
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    registerForm.setValue('displayName', value);
+    
+    // Reset previous check results
+    setNameCheckResult(null);
+    setShowClaimForm(false);
+    
+    // Check name if it's not empty
+    if (value.trim()) {
+      checkNameMutation.mutate(value.trim());
+    }
   };
 
   return (
@@ -272,6 +331,7 @@ export default function AuthPage() {
                             <input
                               type="text"
                               {...registerForm.register("displayName")}
+                              onChange={handleNameChange}
                               data-testid="input-register-name"
                               className="w-full bg-transparent text-white text-base placeholder-white/40 focus:outline-none"
                               placeholder="Enter your full name"
@@ -281,6 +341,43 @@ export default function AuthPage() {
                         {registerForm.formState.errors.displayName && (
                           <div className="mt-3 text-red-300 text-sm animate-in slide-in-from-left-2">
                             {registerForm.formState.errors.displayName.message}
+                          </div>
+                        )}
+                        
+                        {/* Name check feedback */}
+                        {checkNameMutation.isPending && (
+                          <div className="mt-3 text-white/70 text-sm animate-in slide-in-from-left-2">
+                            <div className="flex items-center">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white/50 mr-2"></div>
+                              Checking name availability...
+                            </div>
+                          </div>
+                        )}
+                        
+                        {nameCheckResult && (
+                          <div className="mt-3 animate-in slide-in-from-left-2">
+                            {nameCheckResult.canClaim ? (
+                              <div className="bg-green-500/20 border border-green-400/30 rounded-xl p-3">
+                                <div className="flex items-center text-green-200 text-sm">
+                                  <UserCheck className="h-4 w-4 mr-2" />
+                                  This name has existing data that you can claim!
+                                </div>
+                              </div>
+                            ) : nameCheckResult.exists ? (
+                              <div className="bg-red-500/20 border border-red-400/30 rounded-xl p-3">
+                                <div className="flex items-center text-red-200 text-sm">
+                                  <Cross className="h-4 w-4 mr-2" />
+                                  This name is already taken and cannot be claimed
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="bg-green-500/20 border border-green-400/30 rounded-xl p-3">
+                                <div className="flex items-center text-green-200 text-sm">
+                                  <Check className="h-4 w-4 mr-2" />
+                                  Name is available!
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -366,25 +463,72 @@ export default function AuthPage() {
 
                     {/* Action Button */}
                     <div className="pt-3">
-                      <button
-                        type="submit"
-                        disabled={registerMutation.isPending}
-                        data-testid="button-register"
-                        className="w-full bg-white text-primary font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-r from-white to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                        {registerMutation.isPending ? (
+                      {nameCheckResult?.canClaim && !showClaimForm ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowClaimForm(true)}
+                          data-testid="button-claim"
+                          className="w-full bg-green-500 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl group relative overflow-hidden"
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-r from-green-400 to-green-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                           <div className="flex items-center justify-center relative z-10">
-                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
-                            <span className="text-base font-medium">Creating your account...</span>
+                            <span className="text-base font-medium mr-3">Claim Your Account</span>
+                            <UserCheck className="h-6 w-6 group-hover:scale-110 transition-transform" />
                           </div>
-                        ) : (
-                          <div className="flex items-center justify-center relative z-10">
-                            <span className="text-base font-medium mr-3">Start Your Journey</span>
-                            <Sparkles className="h-6 w-6 group-hover:rotate-12 transition-transform" />
-                          </div>
-                        )}
-                      </button>
+                        </button>
+                      ) : showClaimForm ? (
+                        <button
+                          type="button"
+                          disabled={claimMutation.isPending}
+                          onClick={() => registerForm.handleSubmit(onClaim)()}
+                          data-testid="button-claim-submit"
+                          className="w-full bg-green-500 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-r from-green-400 to-green-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                          {claimMutation.isPending ? (
+                            <div className="flex items-center justify-center relative z-10">
+                              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white mr-3"></div>
+                              <span className="text-base font-medium">Claiming your account...</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center relative z-10">
+                              <span className="text-base font-medium mr-3">Complete Claim</span>
+                              <UserCheck className="h-6 w-6 group-hover:scale-110 transition-transform" />
+                            </div>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          type="submit"
+                          disabled={registerMutation.isPending || (nameCheckResult?.exists && !nameCheckResult?.canClaim)}
+                          data-testid="button-register"
+                          className="w-full bg-white text-primary font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group relative overflow-hidden"
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-r from-white to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                          {registerMutation.isPending ? (
+                            <div className="flex items-center justify-center relative z-10">
+                              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
+                              <span className="text-base font-medium">Creating your account...</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center relative z-10">
+                              <span className="text-base font-medium mr-3">Start Your Journey</span>
+                              <Sparkles className="h-6 w-6 group-hover:rotate-12 transition-transform" />
+                            </div>
+                          )}
+                        </button>
+                      )}
+                      
+                      {/* Back button for claim form */}
+                      {showClaimForm && (
+                        <button
+                          type="button"
+                          onClick={() => setShowClaimForm(false)}
+                          className="w-full mt-3 text-white/70 hover:text-white text-sm font-medium py-2 transition-colors duration-300"
+                        >
+                          ← Back to regular signup
+                        </button>
+                      )}
                     </div>
                   </form>
                 </div>

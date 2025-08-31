@@ -91,4 +91,57 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     res.json(req.user);
   });
+
+  // Check if display name already exists
+  app.post("/api/check-name", async (req, res) => {
+    const { displayName } = req.body;
+    if (!displayName) {
+      return res.status(400).send("Display name is required");
+    }
+
+    const existingUser = await storage.getUserByDisplayName(displayName);
+    if (existingUser) {
+      // Check if this is an imported user (has @example.com email)
+      const isImported = existingUser.email.includes('@example.com');
+      return res.json({ 
+        exists: true, 
+        canClaim: isImported,
+        userId: existingUser.id 
+      });
+    }
+    
+    res.json({ exists: false, canClaim: false });
+  });
+
+  // Claim an existing imported user
+  app.post("/api/claim", async (req, res, next) => {
+    const { email, password, displayName, importedUserId } = req.body;
+    
+    // Check if user already exists with this email
+    const existingUser = await storage.getUserByEmail(email);
+    if (existingUser) {
+      return res.status(400).send("User already exists with this email");
+    }
+
+    // Verify the imported user exists and matches the display name
+    const importedUser = await storage.getUser(importedUserId);
+    if (!importedUser || importedUser.displayName !== displayName) {
+      return res.status(400).send("Invalid claim request");
+    }
+
+    // Create new real user
+    const newUser = await storage.createUser({
+      email: email,
+      displayName: displayName,
+      password: await hashPassword(password),
+    });
+
+    // Transfer all data from imported user to new user
+    await storage.claimImportedUser(newUser.id, importedUserId);
+
+    req.login(newUser, (err) => {
+      if (err) return next(err);
+      res.status(201).json(newUser);
+    });
+  });
 }
