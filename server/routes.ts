@@ -167,12 +167,13 @@ export function registerRoutes(app: Express): Server {
       // You can make this more sophisticated with a proper invite codes table
       let communityId = 'default'; // Default community
       
-      // Simple invite code validation - you can enhance this
-      if (inviteCode.startsWith('default-') || inviteCode === 'default') {
-        communityId = 'default';
-      } else {
-        return res.status(400).json({ message: "Invalid invite code" });
+      // Validate invite code from database
+      const validCode = await storage.getValidInviteCode(inviteCode);
+      if (!validCode) {
+        return res.status(400).json({ message: "Invalid or expired invite code" });
       }
+      
+      communityId = validCode.communityId;
 
       // Check if user is already a member
       const existingMembership = await storage.getUserMembershipInCommunity(req.user!.id, communityId);
@@ -734,9 +735,21 @@ export function registerRoutes(app: Express): Server {
       const { nanoid } = await import('nanoid');
       const inviteCode = nanoid(16); // Generate clean 16-character random code
       
+      // Set expiration to 7 days from now
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+      
+      // Store invite code in database
+      const storedCode = await storage.createInviteCode({
+        code: inviteCode,
+        communityId: id,
+        createdByUserId: req.user!.id,
+        expiresAt
+      });
+      
       res.json({ 
         inviteCode,
-        expiresAt: null, // Permanent - no expiration
+        expiresAt: expiresAt.toISOString(),
         createdBy: req.user!.email,
         communityId: id
       });

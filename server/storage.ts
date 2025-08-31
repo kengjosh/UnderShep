@@ -14,6 +14,7 @@ import {
   userDisciplineTargets,
   auditLogs,
   pushSubscriptions,
+  inviteCodes,
   type User,
   type InsertUser,
   type Institution,
@@ -32,6 +33,8 @@ import {
   type InsertMeeting,
   type UserDisciplineTarget,
   type InsertUserDisciplineTarget,
+  type InviteCode,
+  type InsertInviteCode,
 } from "@shared/schema";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -112,6 +115,10 @@ export interface IStorage {
   savePushSubscription(userId: string, subscription: any): Promise<void>;
   removePushSubscription(userId: string): Promise<void>;
   getAllPushSubscriptions(): Promise<Array<any>>;
+  
+  // Invite codes methods
+  createInviteCode(data: InsertInviteCode): Promise<InviteCode>;
+  getValidInviteCode(code: string): Promise<InviteCode | undefined>;
   
   // Audit methods
   createAuditLog(log: any): Promise<void>;
@@ -994,6 +1001,26 @@ export class DatabaseStorage implements IStorage {
       }
     }));
   }
+
+  // Invite codes methods
+  async createInviteCode(data: InsertInviteCode): Promise<InviteCode> {
+    const [inviteCode] = await db.insert(inviteCodes).values(data).returning();
+    return inviteCode;
+  }
+
+  async getValidInviteCode(code: string): Promise<InviteCode | undefined> {
+    const [inviteCode] = await db
+      .select()
+      .from(inviteCodes)
+      .where(
+        and(
+          eq(inviteCodes.code, code),
+          sql`${inviteCodes.expiresAt} > NOW()`
+        )
+      );
+    return inviteCode || undefined;
+  }
+
 }
 
 export const storage = new DatabaseStorage();

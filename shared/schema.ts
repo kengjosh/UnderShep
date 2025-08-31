@@ -66,6 +66,16 @@ export const guidancePanels = pgTable("guidance_panels", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Invite codes table
+export const inviteCodes = pgTable("invite_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  code: text("code").notNull().unique(),
+  communityId: varchar("community_id").notNull().references(() => communities.id),
+  createdByUserId: varchar("created_by_user_id").notNull().references(() => users.id),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Discipline templates table
 export const disciplineTemplates = pgTable("discipline_templates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -319,6 +329,11 @@ export const insertUserDisciplineTargetsSchema = createInsertSchema(userDiscipli
   updatedAt: true,
 });
 
+export const insertInviteCodeSchema = createInsertSchema(inviteCodes).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -338,3 +353,5 @@ export type Meeting = typeof meetings.$inferSelect;
 export type InsertMeeting = z.infer<typeof insertMeetingSchema>;
 export type UserDisciplineTarget = typeof userDisciplineTargets.$inferSelect;
 export type InsertUserDisciplineTarget = z.infer<typeof insertUserDisciplineTargetsSchema>;
+export type InviteCode = typeof inviteCodes.$inferSelect;
+export type InsertInviteCode = z.infer<typeof insertInviteCodeSchema>;
