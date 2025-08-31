@@ -256,7 +256,7 @@ export default function CommunityAccess() {
                   Enter the invitation code you received from your community leader
                 </p>
               </CardHeader>
-              <CardContent>
+              <CardContent className="relative z-10">
                 <form onSubmit={handleJoinCommunity} className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="invite-code">Invitation Code</Label>
