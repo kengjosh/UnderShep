@@ -694,11 +694,9 @@ export function registerRoutes(app: Express): Server {
       }
 
       const subgroup = await storage.createSubgroup({
-        id: `subgroup-${Date.now()}`,
         communityId: 'default', 
         name: name.trim(),
-        description: description?.trim() || '',
-        maxMembers: null,
+        commanderId: req.user!.id, // Required field
       });
 
       res.json(subgroup);

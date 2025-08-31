@@ -394,7 +394,15 @@ export class DatabaseStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const [question] = await db
       .insert(questions)
-      .values([insertQuestion])
+      .values({
+        communityId: insertQuestion.communityId,
+        fromUserId: insertQuestion.fromUserId,
+        toCommanderId: insertQuestion.toCommanderId,
+        title: insertQuestion.title,
+        body: insertQuestion.body,
+        status: insertQuestion.status || 'Open',
+        priority: insertQuestion.priority || 'Normal'
+      })
       .returning();
     return question;
   }
