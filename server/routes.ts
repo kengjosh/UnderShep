@@ -696,12 +696,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
-      // Generate a unique invite code
-      const inviteCode = `${id}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+      // Generate a permanent invite code based on community ID
+      const inviteCode = id === 'default' ? 'default' : `${id}-invite`;
       
       res.json({ 
         inviteCode,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+        expiresAt: null, // Permanent - no expiration
         createdBy: req.user!.email,
         communityId: id
       });
