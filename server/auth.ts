@@ -147,41 +147,68 @@ export function setupAuth(app: Express) {
 
   // Firebase Google Auth integration
   app.post("/api/auth/google", async (req, res, next) => {
+    console.log("Google auth request received:", req.body);
     const { email, displayName, firebaseUid } = req.body;
     
     if (!email || !displayName || !firebaseUid) {
+      console.log("Missing required fields:", { email, displayName, firebaseUid });
       return res.status(400).send("Missing required fields");
     }
 
-    // Check if user already exists with this email
-    let user = await storage.getUserByEmail(email);
-    
-    if (!user) {
-      // Check if there's an imported user with this display name that can be claimed
+    try {
+      // Check if user already exists with this email (case-insensitive)
+      let user = await storage.getUserByEmail(email.toLowerCase());
+      console.log("User found by email:", user);
+      
+      if (user) {
+        // User exists, just log them in
+        console.log("Logging in existing user:", user.id);
+        req.login(user, (err) => {
+          if (err) {
+            console.error("Login error:", err);
+            return next(err);
+          }
+          res.status(200).json(user);
+        });
+        return;
+      }
+
+      // User doesn't exist, check if there's an imported user with this display name that can be claimed
       const existingUserByName = await storage.getUserByDisplayName(displayName);
       if (existingUserByName && existingUserByName.email.includes('@example.com')) {
+        console.log("Found imported user to claim:", existingUserByName.id);
         // Create new real user
         user = await storage.createUser({
-          email: email,
+          email: email.toLowerCase(),
           displayName: displayName,
           password: "", // No password needed for Google auth users
         });
 
         // Transfer all data from imported user to new user
         await storage.claimImportedUser(user.id, existingUserByName.id);
+        console.log("Claimed imported user, created new user:", user.id);
       } else {
-        // Create new user
+        // Create completely new user
+        console.log("Creating new user");
         user = await storage.createUser({
-          email: email,
+          email: email.toLowerCase(),
           displayName: displayName,
           password: "", // No password needed for Google auth users
         });
+        console.log("Created new user:", user.id);
       }
-    }
 
-    req.login(user, (err) => {
-      if (err) return next(err);
-      res.status(200).json(user);
-    });
+      req.login(user, (err) => {
+        if (err) {
+          console.error("Login error:", err);
+          return next(err);
+        }
+        console.log("Successfully logged in new user");
+        res.status(200).json(user);
+      });
+    } catch (error) {
+      console.error("Google auth error:", error);
+      res.status(500).send("Authentication failed");
+    }
   });
 }
