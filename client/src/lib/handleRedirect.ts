@@ -4,9 +4,14 @@ import { auth } from "./firebase";
 // Call this function on page load when the user is redirected back to your site
 export async function handleRedirect() {
   try {
+    console.log("Firebase auth state:", auth.currentUser);
+    console.log("Getting redirect result...");
+    
     const result = await getRedirectResult(auth);
+    console.log("Redirect result:", result);
     
     if (result) {
+      console.log("Found redirect result with user:", result.user);
       // This gives you a Google Access Token. You can use it to access Google APIs.
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken;
@@ -17,6 +22,13 @@ export async function handleRedirect() {
       return { user, token };
     }
     
+    // Check if user is already signed in from a previous session
+    if (auth.currentUser) {
+      console.log("User already signed in:", auth.currentUser);
+      return { user: auth.currentUser, token: null };
+    }
+    
+    console.log("No redirect result and no current user");
     return null;
   } catch (error: any) {
     // Handle Errors here.
