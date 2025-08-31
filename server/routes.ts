@@ -732,7 +732,7 @@ export function registerRoutes(app: Express): Server {
 
       // Generate a secure random invite code
       const { nanoid } = await import('nanoid');
-      const inviteCode = `${id}-${nanoid(12)}`; // Generate 12-character random code
+      const inviteCode = nanoid(16); // Generate clean 16-character random code
       
       res.json({ 
         inviteCode,
