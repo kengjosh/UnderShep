@@ -166,7 +166,6 @@ export default function Header() {
             </div>
             <div className="text-center hidden sm:block">
               <h1 className="font-bold text-lg sm:text-xl tracking-wide">UnderShep</h1>
-              <p className="text-xs text-muted-foreground font-medium tracking-wider uppercase">EST.2025</p>
             </div>
             <div className="text-center sm:hidden">
               <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
