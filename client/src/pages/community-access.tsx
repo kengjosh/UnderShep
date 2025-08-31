@@ -10,12 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles } from "lucide-react";
+import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 
 export default function CommunityAccess() {
-  const { user } = useAuth();
+  const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [inviteCode, setInviteCode] = useState("");
@@ -116,26 +116,44 @@ export default function CommunityAccess() {
       {/* Header */}
       <header className="relative border-b border-white/20 bg-white/10 backdrop-blur-lg">
         <div className="max-w-6xl mx-auto px-4 py-8">
-          <div className="flex items-center justify-center space-x-4">
-            <div className="relative">
-              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center border border-white/30 backdrop-blur-sm shadow-xl">
-                <img 
-                  src={logoImage} 
-                  alt="UnderShep Logo" 
-                  className="w-12 h-12 object-contain filter drop-shadow-lg"
-                />
+          <div className="flex items-center justify-between">
+            {/* Logo and Title - Left/Center */}
+            <div className="flex-1 flex items-center justify-center space-x-4">
+              <div className="relative">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center border border-white/30 backdrop-blur-sm shadow-xl">
+                  <img 
+                    src={logoImage} 
+                    alt="UnderShep Logo" 
+                    className="w-12 h-12 object-contain filter drop-shadow-lg"
+                  />
+                </div>
+                <div className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-bounce">
+                  <Sparkles className="w-3 h-3 text-white" />
+                </div>
               </div>
-              <div className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center animate-bounce">
-                <Sparkles className="w-3 h-3 text-white" />
+              <div className="text-center">
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tight">
+                  UnderShep
+                </h1>
+                <p className="text-sm font-medium bg-gradient-to-r from-slate-600 to-slate-500 bg-clip-text text-transparent tracking-wide uppercase">
+                  Faith Journey Platform
+                </p>
               </div>
             </div>
-            <div className="text-center">
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent tracking-tight">
-                UnderShep
-              </h1>
-              <p className="text-sm font-medium bg-gradient-to-r from-slate-600 to-slate-500 bg-clip-text text-transparent tracking-wide uppercase">
-                Faith Journey Platform
-              </p>
+
+            {/* Sign Out Button - Right */}
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+                className="text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/20 dark:hover:bg-slate-800/20 backdrop-blur-sm border border-white/20 shadow-lg"
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                {logoutMutation.isPending ? "Signing Out..." : "Sign Out"}
+              </Button>
             </div>
           </div>
         </div>
