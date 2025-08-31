@@ -293,10 +293,11 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={async () => {
+                      if (googleAuthMutation.isPending) return; // Prevent duplicate clicks
+                      
                       try {
                         const result = await signInWithGoogle();
                         if (result?.user) {
-                          // Handle the result directly since we're using popup
                           googleAuthMutation.mutate({
                             email: result.user.email!,
                             displayName: result.user.displayName || result.user.email!,
@@ -307,6 +308,7 @@ export default function AuthPage() {
                         console.error("Google sign-in failed:", error);
                       }
                     }}
+                    disabled={googleAuthMutation.isPending}
                     data-testid="button-google-signin-login"
                     className="w-full bg-white/10 backdrop-blur-xl border border-white/20 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:bg-white/15 hover:shadow-2xl group relative overflow-hidden"
                   >
@@ -584,10 +586,11 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={async () => {
+                      if (googleAuthMutation.isPending) return; // Prevent duplicate clicks
+                      
                       try {
                         const result = await signInWithGoogle();
                         if (result?.user) {
-                          // Handle the result directly since we're using popup
                           googleAuthMutation.mutate({
                             email: result.user.email!,
                             displayName: result.user.displayName || result.user.email!,
@@ -598,6 +601,7 @@ export default function AuthPage() {
                         console.error("Google sign-in failed:", error);
                       }
                     }}
+                    disabled={googleAuthMutation.isPending}
                     data-testid="button-google-signin-register"
                     className="w-full bg-white/10 backdrop-blur-xl border border-white/20 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:bg-white/15 hover:shadow-2xl group relative overflow-hidden"
                   >
