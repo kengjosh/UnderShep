@@ -279,10 +279,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async assignMemberToSubgroup(userId: string, subgroupId: string | null): Promise<void> {
-    await db
+    console.log(`Assigning user ${userId} to subgroup ${subgroupId}`);
+    const result = await db
       .update(memberships)
       .set({ subgroupId })
-      .where(eq(memberships.userId, userId));
+      .where(eq(memberships.userId, userId))
+      .returning();
+    console.log(`Assignment result:`, result);
   }
 
   async getSubgroupMembers(subgroupId: string): Promise<any[]> {
