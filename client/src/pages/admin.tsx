@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut } from "lucide-react";
 
 export default function Admin() {
   const [isEditingCommunity, setIsEditingCommunity] = useState(false);
@@ -111,6 +111,30 @@ export default function Admin() {
 
   // State for invite codes
   const [lastGeneratedCode, setLastGeneratedCode] = useState<any>(null);
+
+  // Leave community mutation
+  const leaveCommunityMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/communities/default/leave");
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+      toast({
+        title: "Left community successfully",
+        description: "You have been removed from the community.",
+      });
+      // Redirect to community access page
+      window.location.href = "/community-access";
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to leave community",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   // Generate invite code mutation
   const generateInviteMutation = useMutation({
@@ -215,6 +239,12 @@ export default function Admin() {
         title: "Community Analytics",
         description: "View detailed community statistics in the Overview tab.",
       });
+    }
+  };
+
+  const handleLeaveCommunity = () => {
+    if (confirm("Are you sure you want to leave this community? This action cannot be undone and you'll need an invite code to rejoin.")) {
+      leaveCommunityMutation.mutate();
     }
   };
 
@@ -383,6 +413,23 @@ export default function Admin() {
                       <p>• Participate actively in community accountability</p>
                       <p>• Support fellow members in their faith journey</p>
                     </div>
+                  </div>
+
+                  {/* Leave Community Section */}
+                  <div className="pt-6 border-t">
+                    <h4 className="font-medium mb-3 text-red-600">Danger Zone</h4>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Permanently leave this community. This action cannot be undone and you'll need an invite code to rejoin.
+                    </p>
+                    <Button 
+                      variant="destructive" 
+                      onClick={handleLeaveCommunity}
+                      disabled={leaveCommunityMutation.isPending}
+                      data-testid="button-leave-community"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      {leaveCommunityMutation.isPending ? "Leaving..." : "Leave Community"}
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

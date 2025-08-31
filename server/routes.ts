@@ -711,6 +711,31 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Leave community (self-removal)
+  app.post("/api/communities/:communityId/leave", requireAuth, async (req, res) => {
+    try {
+      const { communityId } = req.params;
+      const userId = req.user!.id;
+
+      // Check if user is a member
+      const membership = await storage.getUserMembershipInCommunity(userId, communityId);
+      if (!membership) {
+        return res.status(400).json({ message: "You are not a member of this community" });
+      }
+
+      // Delete the membership
+      await db.delete(memberships).where(and(
+        eq(memberships.userId, userId),
+        eq(memberships.communityId, communityId)
+      ));
+
+      res.json({ message: "Successfully left the community" });
+    } catch (error) {
+      console.error("Failed to leave community:", error);
+      res.status(500).json({ message: "Failed to leave community" });
+    }
+  });
+
   // Remove member from community
   app.delete("/api/communities/:communityId/members/:userId", requireAuth, async (req, res) => {
     try {
