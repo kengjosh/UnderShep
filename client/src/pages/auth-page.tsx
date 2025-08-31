@@ -33,7 +33,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function AuthPage() {
-  const { user, loginMutation, registerMutation } = useAuth();
+  const { user, loginMutation, registerMutation, googleAuthMutation } = useAuth();
   const [activeTab, setActiveTab] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -292,7 +292,21 @@ export default function AuthPage() {
                   {/* Google Sign In Button */}
                   <button
                     type="button"
-                    onClick={signInWithGoogle}
+                    onClick={async () => {
+                      try {
+                        const result = await signInWithGoogle();
+                        if (result?.user) {
+                          // Handle the result directly since we're using popup
+                          googleAuthMutation.mutate({
+                            email: result.user.email!,
+                            displayName: result.user.displayName || result.user.email!,
+                            firebaseUid: result.user.uid,
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Google sign-in failed:", error);
+                      }
+                    }}
                     data-testid="button-google-signin-login"
                     className="w-full bg-white/10 backdrop-blur-xl border border-white/20 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:bg-white/15 hover:shadow-2xl group relative overflow-hidden"
                   >
@@ -569,7 +583,21 @@ export default function AuthPage() {
                   {/* Google Sign In Button */}
                   <button
                     type="button"
-                    onClick={signInWithGoogle}
+                    onClick={async () => {
+                      try {
+                        const result = await signInWithGoogle();
+                        if (result?.user) {
+                          // Handle the result directly since we're using popup
+                          googleAuthMutation.mutate({
+                            email: result.user.email!,
+                            displayName: result.user.displayName || result.user.email!,
+                            firebaseUid: result.user.uid,
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Google sign-in failed:", error);
+                      }
+                    }}
                     data-testid="button-google-signin-register"
                     className="w-full bg-white/10 backdrop-blur-xl border border-white/20 text-white font-semibold py-4 px-6 rounded-2xl transform transition-all duration-500 hover:scale-[1.02] hover:bg-white/15 hover:shadow-2xl group relative overflow-hidden"
                   >
