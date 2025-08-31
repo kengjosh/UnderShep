@@ -730,8 +730,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
-      // Generate a permanent invite code based on community ID
-      const inviteCode = id === 'default' ? 'default' : `${id}-invite`;
+      // Generate a secure random invite code
+      const { nanoid } = await import('nanoid');
+      const inviteCode = `${id}-${nanoid(12)}`; // Generate 12-character random code
       
       res.json({ 
         inviteCode,
