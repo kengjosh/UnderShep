@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles, LogOut } from "lucide-react";
+import { Users, Plus, Mail, Shield, Church, Heart, Crown, Settings, Calendar, Star, Sparkles, LogOut, UserCheck, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 
@@ -21,6 +21,7 @@ export default function CommunityAccess() {
   const [inviteCode, setInviteCode] = useState("");
   const [communityName, setCommunityName] = useState("");
   const [communityDescription, setCommunityDescription] = useState("");
+  const [claimInfo, setClaimInfo] = useState<{ canClaim: boolean; importedUserId: string; importedUserEmail: string } | null>(null);
 
   // Check if user already has community access
   const { data: memberships } = useQuery<any[]>({
@@ -35,13 +36,21 @@ export default function CommunityAccess() {
       const res = await apiRequest("POST", "/api/communities/join", { inviteCode: code });
       return await res.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Welcome to the community!",
-        description: "You have successfully joined the community.",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
-      setLocation("/");
+    onSuccess: (data) => {
+      if (data.claimInfo?.canClaim) {
+        setClaimInfo(data.claimInfo);
+        toast({
+          title: "Account found!",
+          description: "We found existing data for your name. You can claim it to get your history back.",
+        });
+      } else {
+        toast({
+          title: "Welcome to the community!",
+          description: "You have successfully joined the community.",
+        });
+        queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+        setLocation("/");
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -69,6 +78,30 @@ export default function CommunityAccess() {
     onError: (error: Error) => {
       toast({
         title: "Failed to create community",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Claim user mutation
+  const claimUserMutation = useMutation({
+    mutationFn: async (importedUserId: string) => {
+      const res = await apiRequest("POST", "/api/claim-user", { importedUserId });
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Account claimed successfully!",
+        description: "Your account data has been transferred. Welcome back!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+      setClaimInfo(null);
+      setLocation("/");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to claim account",
         description: error.message,
         variant: "destructive",
       });
@@ -375,6 +408,79 @@ export default function CommunityAccess() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Claim Account Modal/Dialog */}
+        {claimInfo && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <Card className="w-full max-w-md border-0 shadow-2xl bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl">
+              <CardHeader className="text-center pb-4">
+                <div className="flex items-center justify-center mb-4">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center shadow-lg">
+                    <UserCheck className="w-8 h-8 text-white" />
+                  </div>
+                </div>
+                <CardTitle className="text-xl font-bold text-slate-800 dark:text-slate-200">
+                  Account Found!
+                </CardTitle>
+                <p className="text-slate-600 dark:text-slate-400 text-sm">
+                  We found existing account data for <strong>{user?.displayName}</strong>
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="bg-green-500/10 border border-green-400/20 rounded-xl p-4">
+                  <h4 className="font-medium text-green-800 dark:text-green-200 mb-2 flex items-center">
+                    <UserCheck className="w-4 h-4 mr-2" />
+                    Claim Your Data
+                  </h4>
+                  <p className="text-sm text-green-700 dark:text-green-300">
+                    This will transfer all your previous accountability data, daily logs, 
+                    questions, and meeting history to your current account.
+                  </p>
+                  <p className="text-xs text-green-600 dark:text-green-400 mt-2">
+                    Imported from: {claimInfo.importedUserEmail}
+                  </p>
+                </div>
+
+                <div className="flex space-x-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setClaimInfo(null);
+                      toast({
+                        title: "Welcome to the community!",
+                        description: "You have successfully joined the community.",
+                      });
+                      queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
+                      setLocation("/");
+                    }}
+                    className="flex-1"
+                    data-testid="button-skip-claim"
+                  >
+                    Skip for Now
+                  </Button>
+                  <Button
+                    onClick={() => claimUserMutation.mutate(claimInfo.importedUserId)}
+                    disabled={claimUserMutation.isPending}
+                    className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0"
+                    data-testid="button-claim-account"
+                  >
+                    {claimUserMutation.isPending ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Claiming...
+                      </div>
+                    ) : (
+                      <div className="flex items-center">
+                        Claim Data
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </div>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </main>
     </div>
   );

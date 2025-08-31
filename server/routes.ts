@@ -180,6 +180,23 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "You are already a member of this community" });
       }
 
+      // Check for claimable accounts before joining
+      const currentUser = req.user!;
+      const existingImportedUser = await storage.getUserByDisplayName(currentUser.displayName);
+      
+      let claimInfo = null;
+      if (existingImportedUser && existingImportedUser.id !== currentUser.id) {
+        // Check if this is an imported user (has @example.com email)
+        const isImported = existingImportedUser.email.includes('@example.com');
+        if (isImported) {
+          claimInfo = {
+            canClaim: true,
+            importedUserId: existingImportedUser.id,
+            importedUserEmail: existingImportedUser.email
+          };
+        }
+      }
+
       // Add user to community
       const membership = await storage.createMembership({
         userId: req.user!.id,
@@ -189,7 +206,8 @@ export function registerRoutes(app: Express): Server {
 
       res.json({ 
         message: "Successfully joined community",
-        membership: membership 
+        membership: membership,
+        claimInfo: claimInfo
       });
     } catch (error) {
       console.error("Failed to join community:", error);
