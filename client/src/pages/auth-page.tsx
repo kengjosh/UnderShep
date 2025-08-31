@@ -596,7 +596,7 @@ export default function AuthPage() {
         <div className="text-center text-white max-w-2xl">
           <div className="w-32 h-32 bg-white/10 backdrop-blur-xl rounded-3xl flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-2xl">
             <img 
-              src={appIcon} 
+              src={logoImage} 
               alt="UnderShep App Icon" 
               className="w-20 h-20 object-contain drop-shadow-2xl"
             />
