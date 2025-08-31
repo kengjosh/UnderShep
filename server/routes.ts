@@ -154,6 +154,49 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Join community with invite code
+  app.post("/api/communities/join", requireAuth, async (req, res) => {
+    try {
+      const { inviteCode } = req.body;
+      
+      if (!inviteCode) {
+        return res.status(400).json({ message: "Invite code is required" });
+      }
+
+      // For now, we'll use a simple invite code system
+      // You can make this more sophisticated with a proper invite codes table
+      let communityId = 'default'; // Default community
+      
+      // Simple invite code validation - you can enhance this
+      if (inviteCode.startsWith('default-') || inviteCode === 'default') {
+        communityId = 'default';
+      } else {
+        return res.status(400).json({ message: "Invalid invite code" });
+      }
+
+      // Check if user is already a member
+      const existingMembership = await storage.getUserMembershipInCommunity(req.user!.id, communityId);
+      if (existingMembership) {
+        return res.status(400).json({ message: "You are already a member of this community" });
+      }
+
+      // Add user to community
+      const membership = await storage.createMembership({
+        userId: req.user!.id,
+        communityId: communityId,
+        role: "Member"
+      });
+
+      res.json({ 
+        message: "Successfully joined community",
+        membership: membership 
+      });
+    } catch (error) {
+      console.error("Failed to join community:", error);
+      res.status(500).json({ message: "Failed to join community" });
+    }
+  });
+
   // Get community members
   app.get("/api/communities/:id/members", requireAuth, async (req, res) => {
     try {
