@@ -201,12 +201,12 @@ export default function Admin() {
   };
 
   const handleGenerateReport = () => {
-    if (communityMembers && communityMembers.length > 0) {
+    if (communityMembers && Array.isArray(communityMembers) && communityMembers.length > 0) {
       const csvData = [
         "Name,Email,Role,Join Date",
-        ...communityMembers.map((member: any) => 
+        ...(Array.isArray(communityMembers) ? communityMembers.map((member: any) => 
           `"${member.displayName}","${member.email}","${member.role}","${new Date(member.createdAt || '').toLocaleDateString()}"`
-        )
+        ) : [])
       ].join('\n');
       
       const blob = new Blob([csvData], { type: 'text/csv' });
