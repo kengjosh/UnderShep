@@ -19,7 +19,11 @@ interface MonthlyTargetsModalProps {
 
 export default function MonthlyTargetsModal({ isOpen, onClose, month, year, userId }: MonthlyTargetsModalProps) {
   const [targets, setTargets] = useState({
-    prayerMinutesTarget: 45,
+    bibleReading: "",
+    fasting: "",
+    morningIntimacy: "",
+    midnightPrayer: "",
+    meditation: "",
     monthlyRetreat: false,
     prayerWalk: false,
     evangelism: false,
@@ -38,7 +42,11 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
     if (currentTargets && isOpen) {
       const targets = currentTargets as any; // Type assertion for discipline targets
       setTargets({
-        prayerMinutesTarget: targets.morningIntimacy ? parseInt(targets.morningIntimacy.replace('mins', '')) || 45 : 45,
+        bibleReading: targets.bibleReading || "",
+        fasting: targets.fasting || "",
+        morningIntimacy: targets.morningIntimacy || "",
+        midnightPrayer: targets.midnightPrayer || "",
+        meditation: targets.meditation || "",
         monthlyRetreat: targets.monthlyRetreat === 'Yes',
         prayerWalk: targets.prayerWalk === 'Yes',
         evangelism: targets.evangelism === 'Yes', 
@@ -59,8 +67,10 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
       return await res.json();
     },
     onSuccess: () => {
-      // Invalidate discipline targets so they refresh in the "My Discipline Targets & Expectations" section
-      queryClient.invalidateQueries({ queryKey: ["/api/users", userId, "discipline-targets"] });
+      // Invalidate discipline targets with a small delay to prevent flickering
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/users", userId, "discipline-targets"] });
+      }, 100);
       onClose();
     },
   });
@@ -74,28 +84,86 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Set Monthly Targets - {monthNames[month]} {year}
+            Edit Discipline Targets & Goals
           </DialogTitle>
         </DialogHeader>
         
         <div className="space-y-6">
-          {/* Numeric Target */}
+          {/* Discipline Targets */}
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Timer className="h-4 w-4 text-blue-500" />
-                  <Label htmlFor="prayer-minutes">Daily Prayer Target (minutes)</Label>
+            <CardContent className="p-4 space-y-4">
+              <h4 className="font-medium">Discipline Targets & Expectations</h4>
+              
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-blue-500" />
+                    <Label htmlFor="bible-reading">Bible Reading</Label>
+                  </div>
+                  <Input
+                    id="bible-reading"
+                    value={targets.bibleReading}
+                    onChange={(e) => setTargets(prev => ({ ...prev, bibleReading: e.target.value }))}
+                    placeholder="e.g., 4 Chapters"
+                    className="w-32"
+                  />
                 </div>
-                <Input
-                  id="prayer-minutes"
-                  type="number"
-                  value={targets.prayerMinutesTarget}
-                  onChange={(e) => setTargets(prev => ({ ...prev, prayerMinutesTarget: parseInt(e.target.value) || 0 }))}
-                  className="w-20"
-                  min="0"
-                  max="180"
-                />
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-orange-500" />
+                    <Label htmlFor="fasting">Fasting</Label>
+                  </div>
+                  <Input
+                    id="fasting"
+                    value={targets.fasting}
+                    onChange={(e) => setTargets(prev => ({ ...prev, fasting: e.target.value }))}
+                    placeholder="e.g., 2 Per Week"
+                    className="w-32"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-pink-500" />
+                    <Label htmlFor="morning-intimacy">Morning Intimacy</Label>
+                  </div>
+                  <Input
+                    id="morning-intimacy"
+                    value={targets.morningIntimacy}
+                    onChange={(e) => setTargets(prev => ({ ...prev, morningIntimacy: e.target.value }))}
+                    placeholder="e.g., 60mins"
+                    className="w-32"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-purple-500" />
+                    <Label htmlFor="midnight-prayer">Midnight Prayer</Label>
+                  </div>
+                  <Input
+                    id="midnight-prayer"
+                    value={targets.midnightPrayer}
+                    onChange={(e) => setTargets(prev => ({ ...prev, midnightPrayer: e.target.value }))}
+                    placeholder="e.g., 30mins"
+                    className="w-32"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-green-500" />
+                    <Label htmlFor="meditation">Meditation</Label>
+                  </div>
+                  <Input
+                    id="meditation"
+                    value={targets.meditation}
+                    onChange={(e) => setTargets(prev => ({ ...prev, meditation: e.target.value }))}
+                    placeholder="e.g., 30mins"
+                    className="w-32"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>

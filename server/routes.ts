@@ -465,11 +465,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
       
-      // Map monthly targets to discipline target fields
+      // Map all discipline target fields
       const disciplineData = {
         userId: userId,
         communityId: 'default',
-        morningIntimacy: targets.prayerMinutesTarget ? `${targets.prayerMinutesTarget}mins` : null,
+        bibleReading: targets.bibleReading || null,
+        fasting: targets.fasting || null,
+        morningIntimacy: targets.morningIntimacy || null,
+        midnightPrayer: targets.midnightPrayer || null,
+        meditation: targets.meditation || null,
         monthlyRetreat: targets.monthlyRetreat ? 'Yes' : null,
         prayerWalk: targets.prayerWalk ? 'Yes' : null,
         evangelism: targets.evangelism ? 'Yes' : null,
