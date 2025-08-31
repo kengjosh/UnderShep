@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronLeft, ChevronRight, CheckCircle, X, Minus, Heart, Clock } from "lucide-react";
 
 // Import discipline background images
@@ -357,41 +358,85 @@ export default function DisciplineCarousel({
                 const isToday = day === todayDate && isCurrentMonth;
                 
                 return (
-                  <button
-                    key={day}
-                    className={`aspect-square rounded text-xs font-bold text-white transition-all ${
-                      status === "Blank" ? "bg-gray-200 text-gray-400" : 
-                      status === "Yes" ? "bg-green-500" :
-                      status === "Partially" ? "bg-yellow-500" :
-                      status === "No" ? "bg-red-500" :
-                      status === "Sick" ? "bg-blue-500" :
-                      status === "FeelingTired" ? "bg-purple-500" : "bg-gray-200 text-gray-400"
-                    } ${
-                      canEdit ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
-                    } ${isToday ? 'ring-2 ring-primary ring-offset-1' : ''} flex items-center justify-center`}
-                    onClick={() => {
-                      if (canEdit) {
-                        // Quick status update on calendar click
-                        updateStatusMutation.mutate({
-                          discipline: currentDiscipline.key,
-                          day: day,
-                          status: status === "Yes" ? "No" : "Yes" // Toggle between Yes/No for quick updates
-                        });
-                      }
-                    }}
-                    disabled={!canEdit}
-                    title={`${currentDiscipline.label} - Day ${day}: ${status}`}
-                    data-testid={`calendar-day-${day}`}
-                  >
-                    {day}
-                  </button>
+                  <div key={day} className="aspect-square">
+                    {canEdit ? (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button
+                            className={`w-full h-full rounded text-xs font-bold text-white transition-all ${
+                              status === "Blank" ? "bg-gray-200 text-gray-400" : 
+                              status === "Yes" ? "bg-green-500" :
+                              status === "Partially" ? "bg-yellow-500" :
+                              status === "No" ? "bg-red-500" :
+                              status === "Sick" ? "bg-blue-500" :
+                              status === "FeelingTired" ? "bg-purple-500" : "bg-gray-200 text-gray-400"
+                            } hover:scale-105 active:scale-95 cursor-pointer ${
+                              isToday ? 'ring-2 ring-primary ring-offset-1' : ''
+                            } flex items-center justify-center`}
+                            title={`${currentDiscipline.label} - Day ${day}: ${status}`}
+                            data-testid={`calendar-day-${day}`}
+                          >
+                            {day}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-60 p-2" align="center">
+                          <div className="text-sm font-medium mb-3 text-center">
+                            {currentDiscipline.label} - Day {day}
+                          </div>
+                          <div className="grid grid-cols-1 gap-2">
+                            {statusOptions.map((option) => {
+                              const IconComponent = option.icon;
+                              return (
+                                <Button
+                                  key={option.value}
+                                  variant="outline"
+                                  size="sm"
+                                  className={`${option.color} hover:opacity-80 text-white border-0 justify-start space-x-2 h-10 transition-all hover:shadow-md`}
+                                  onClick={() => {
+                                    updateStatusMutation.mutate({
+                                      discipline: currentDiscipline.key,
+                                      day: day,
+                                      status: option.value
+                                    });
+                                  }}
+                                  data-testid={`status-${option.value}-${currentDiscipline.key}-${day}`}
+                                >
+                                  <IconComponent className="w-4 h-4" />
+                                  <span>{option.label}</span>
+                                  {status === option.value && (
+                                    <span className="ml-auto text-xs opacity-80">✓</span>
+                                  )}
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    ) : (
+                      <button
+                        className={`w-full h-full rounded text-xs font-bold text-white transition-all ${
+                          status === "Blank" ? "bg-gray-200 text-gray-400" : 
+                          status === "Yes" ? "bg-green-500" :
+                          status === "Partially" ? "bg-yellow-500" :
+                          status === "No" ? "bg-red-500" :
+                          status === "Sick" ? "bg-blue-500" :
+                          status === "FeelingTired" ? "bg-purple-500" : "bg-gray-200 text-gray-400"
+                        } cursor-default ${isToday ? 'ring-2 ring-primary ring-offset-1' : ''} flex items-center justify-center`}
+                        disabled
+                        title={`${currentDiscipline.label} - Day ${day}: ${status}`}
+                        data-testid={`calendar-day-${day}`}
+                      >
+                        {day}
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
             
             {canEdit && (
               <div className="mt-4 text-center text-xs text-muted-foreground">
-                Tap any day to quickly toggle between Yes/No
+                Tap any day to choose: Yes, Partial, No, Sick, or Tired
               </div>
             )}
           </CardContent>
