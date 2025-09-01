@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useIsMobile } from "@/hooks/use-mobile";
+import Header from "@/components/header";
+import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,10 +26,11 @@ export default function MySubgroup() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const isMobile = useIsMobile();
   const [isQuestionDialogOpen, setIsQuestionDialogOpen] = useState(false);
   const [isMeetingDialogOpen, setIsMeetingDialogOpen] = useState(false);
   const [questionText, setQuestionText] = useState("");
-  const [questionPriority, setQuestionPriority] = useState("medium");
+  const [questionPriority, setQuestionPriority] = useState("Normal");
   const [meetingTitle, setMeetingTitle] = useState("");
   const [meetingDescription, setMeetingDescription] = useState("");
   const [meetingDate, setMeetingDate] = useState<Date | undefined>(undefined);
@@ -58,7 +63,7 @@ export default function MySubgroup() {
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
       setIsQuestionDialogOpen(false);
       setQuestionText("");
-      setQuestionPriority("medium");
+      setQuestionPriority("Normal");
       toast({
         title: "Question Sent",
         description: "Your question has been sent to your commander. Check Questions page.",
@@ -115,7 +120,7 @@ export default function MySubgroup() {
     submitQuestionMutation.mutate({
       title: `Question from ${user?.displayName || 'Member'}`,
       body: questionText,
-      priority: questionPriority.charAt(0).toUpperCase() + questionPriority.slice(1), // Capitalize first letter
+      priority: questionPriority, // Use exact enum value
       toCommanderId: subgroupInfo.commander.id,
       communityId: 'default',
       subgroupId: subgroupInfo.subgroup?.id || null,
@@ -162,9 +167,19 @@ export default function MySubgroup() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Subgroup Info Card */}
-      <Card>
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex">
+        {/* Mobile Navigation */}
+        {isMobile && <MobileNav />}
+        
+        {/* Desktop Sidebar */}
+        {!isMobile && <Sidebar />}
+        
+        <main className="flex-1 p-6">
+          <div className="space-y-6">
+            {/* Subgroup Info Card */}
+            <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-primary" />
@@ -225,10 +240,10 @@ export default function MySubgroup() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectItem value="Low">Low</SelectItem>
+                        <SelectItem value="Normal">Normal</SelectItem>
+                        <SelectItem value="High">High</SelectItem>
+                        <SelectItem value="Urgent">Urgent</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -343,7 +358,10 @@ export default function MySubgroup() {
             </Dialog>
           </div>
         </CardContent>
-      </Card>
+            </Card>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

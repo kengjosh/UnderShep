@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,24 @@ const questionSchema = z.object({
 type QuestionForm = z.infer<typeof questionSchema>;
 
 export default function QuestionModal({ isOpen, onClose }: QuestionModalProps) {
+  const { toast } = useToast();
+  
+  // Get user's subgroup info to find their commander
+  const { data: subgroupInfo } = useQuery<{
+    subgroup?: {
+      id: string;
+      name: string;
+      commanderId: string;
+    };
+    commander?: {
+      id: string;
+      displayName: string;
+      email: string;
+    };
+  }>({
+    queryKey: ["/api/user/subgroup"],
+  });
+  
   const form = useForm<QuestionForm>({
     resolver: zodResolver(questionSchema),
     defaultValues: {
@@ -36,18 +55,36 @@ export default function QuestionModal({ isOpen, onClose }: QuestionModalProps) {
 
   const createQuestionMutation = useMutation({
     mutationFn: async (data: QuestionForm) => {
+      if (!subgroupInfo?.commander?.id) {
+        throw new Error('No commander found for your subgroup');
+      }
+      
       const res = await apiRequest("POST", "/api/questions", {
-        ...data,
-        communityId: "default", // This would come from user's current community
-        toCommanderId: "default", // This would come from user's commander
-        tags: [],
+        title: data.title,
+        body: data.body,
+        priority: data.priority,
+        communityId: "default",
+        subgroupId: subgroupInfo.subgroup?.id || null,
+        toCommanderId: subgroupInfo.commander.id,
       });
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/questions/received"] });
       form.reset();
       onClose();
+      toast({
+        title: "Question Sent",
+        description: "Your question has been sent to your commander."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send question",
+        variant: "destructive"
+      });
     },
   });
 

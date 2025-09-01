@@ -321,9 +321,16 @@ export function registerRoutes(app: Express): Server {
   // Create question
   app.post("/api/questions", requireAuth, async (req, res) => {
     try {
+      console.log('Question request body:', req.body);
       const validated = insertQuestionSchema.parse({
-        ...req.body,
+        communityId: req.body.communityId || 'default',
+        subgroupId: req.body.subgroupId || null,
         fromUserId: req.user!.id,
+        toCommanderId: req.body.toCommanderId,
+        title: req.body.title,
+        body: req.body.body,
+        priority: req.body.priority || 'Normal',
+        tags: req.body.tags || [],
       });
       
       const question = await storage.createQuestion(validated);
@@ -338,9 +345,20 @@ export function registerRoutes(app: Express): Server {
         diff: validated,
       });
       
+      // Send notification to console (visible in server logs)
+      const { createNotification } = await import('./email-notifications');
+      createNotification({
+        toUserId: question.toCommanderId,
+        fromUserId: req.user!.id,
+        type: 'question',
+        title: `New Question: ${question.title}`,
+        message: `${req.user!.displayName || 'Member'} asked: ${question.body}`,
+      });
+      
       res.json(question);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid question data" });
+    } catch (error: any) {
+      console.error('Question validation error:', error);
+      res.status(400).json({ message: "Invalid question data", error: error?.message || 'Unknown error' });
     }
   });
 
@@ -398,7 +416,18 @@ export function registerRoutes(app: Express): Server {
   // Create meeting
   app.post("/api/meetings", requireAuth, async (req, res) => {
     try {
-      const validated = insertMeetingSchema.parse(req.body);
+      console.log('Meeting request body:', req.body);
+      const validated = insertMeetingSchema.parse({
+        communityId: req.body.communityId || 'default',
+        subgroupId: req.body.subgroupId || null,
+        memberId: req.body.memberId || req.user!.id,
+        commanderId: req.body.commanderId,
+        startsAt: req.body.startsAt,
+        endsAt: req.body.endsAt,
+        location: req.body.location || 'TBD',
+        notes: req.body.notes || null,
+        outcome: req.body.outcome || null,
+      });
       const meeting = await storage.createMeeting(validated);
       
       // Create audit log
@@ -411,9 +440,20 @@ export function registerRoutes(app: Express): Server {
         diff: validated,
       });
       
+      // Send notification to console (visible in server logs)
+      const { createNotification } = await import('./email-notifications');
+      createNotification({
+        toUserId: meeting.commanderId,
+        fromUserId: req.user!.id,
+        type: 'meeting',
+        title: `New Meeting Request`,
+        message: `${req.user!.displayName || 'Member'} requested a meeting: ${meeting.notes || 'No details provided'}`,
+      });
+      
       res.json(meeting);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid meeting data" });
+    } catch (error: any) {
+      console.error('Meeting validation error:', error);
+      res.status(400).json({ message: "Invalid meeting data", error: error?.message || 'Unknown error' });
     }
   });
 
