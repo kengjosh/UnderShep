@@ -32,7 +32,7 @@ export default function MemberManagement() {
   // Update role mutation
   const updateRoleMutation = useMutation({
     mutationFn: async ({ userId, newRole }: { userId: string; newRole: string }) => {
-      const res = await apiRequest("PATCH", `/api/users/${userId}/role`, { role: newRole });
+      const res = await apiRequest("PATCH", `/api/users/${userId}/role`, { roles: [newRole] });
       return await res.json();
     },
     onSuccess: (data, variables) => {
