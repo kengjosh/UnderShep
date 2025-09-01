@@ -1,46 +1,56 @@
-// Simple notification system without external email service
-export interface Notification {
-  id: string;
-  toUserId: string;
-  fromUserId: string;
-  type: 'question' | 'meeting' | 'answer';
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: Date;
-}
+import { insertNotificationSchema, notifications, type InsertNotification, type Notification } from "@shared/schema";
+import { db } from "./storage";
+import { eq, and, desc } from "drizzle-orm";
 
-// In-memory notification store (in production, this would be in database)
-const notifications: Notification[] = [];
-
-export function createNotification(notification: Omit<Notification, 'id' | 'isRead' | 'createdAt'>) {
-  const newNotification: Notification = {
-    ...notification,
-    id: Math.random().toString(36).substr(2, 9),
-    isRead: false,
-    createdAt: new Date()
-  };
-  
-  notifications.push(newNotification);
-  
-  // For now, just log to console (commanders can see this in server logs)
-  console.log(`📧 NOTIFICATION: ${notification.title}`);
-  console.log(`   To: atem3joshua@gmail.com`);
-  console.log(`   Message: ${notification.message}`);
-  console.log(`   Time: ${new Date().toLocaleString()}`);
-  
-  return newNotification;
-}
-
-export function getNotificationsForUser(userId: string): Notification[] {
-  return notifications.filter(n => n.toUserId === userId);
-}
-
-export function markNotificationAsRead(notificationId: string): boolean {
-  const notification = notifications.find(n => n.id === notificationId);
-  if (notification) {
-    notification.isRead = true;
-    return true;
+export async function createNotification(notification: Omit<Notification, 'id' | 'isRead' | 'createdAt'>) {
+  try {
+    const validated = insertNotificationSchema.parse({
+      ...notification,
+      isRead: false,
+    });
+    
+    const [newNotification] = await db
+      .insert(notifications)
+      .values(validated)
+      .returning();
+    
+    // Log to console (commanders can see this in server logs)
+    console.log(`📧 NOTIFICATION: ${notification.title}`);
+    console.log(`   To User ID: ${notification.toUserId}`);
+    console.log(`   Message: ${notification.message}`);
+    console.log(`   Time: ${new Date().toLocaleString()}`);
+    
+    return newNotification;
+  } catch (error) {
+    console.error('Failed to create notification:', error);
+    return null;
   }
-  return false;
+}
+
+export async function getNotificationsForUser(userId: string): Promise<Notification[]> {
+  try {
+    return await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.toUserId, userId))
+      .orderBy(desc(notifications.createdAt));
+  } catch (error) {
+    console.error('Failed to get notifications:', error);
+    return [];
+  }
+}
+
+export async function markNotificationAsRead(notificationId: string): Promise<boolean> {
+  try {
+    const [updated] = await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, notificationId))
+      .returning();
+    
+    return !!updated;
+  } catch (error) {
+    console.error('Failed to mark notification as read:', error);
+    return false;
+  }
 }

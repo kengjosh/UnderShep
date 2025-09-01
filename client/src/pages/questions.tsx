@@ -153,6 +153,18 @@ export default function Questions() {
                                   </div>
                                 )}
                               </div>
+                              
+                              {question.answer && (
+                                <div className="mt-3 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md">
+                                  <div className="flex items-center mb-1">
+                                    <i className="fas fa-reply text-green-600 mr-2"></i>
+                                    <span className="text-sm font-medium text-green-800 dark:text-green-200">Commander's Answer:</span>
+                                  </div>
+                                  <p className="text-sm text-green-700 dark:text-green-300" data-testid={`answer-preview-${question.id}`}>
+                                    {question.answer}
+                                  </p>
+                                </div>
+                              )}
                             </div>
                             <div className="flex flex-col items-end space-y-2 ml-4">
                               <Badge className={getPriorityColor(question.priority)}>
@@ -293,6 +305,17 @@ export default function Questions() {
                   <p className="whitespace-pre-wrap">{selectedQuestion.body}</p>
                 </div>
               </div>
+
+              {selectedQuestion.answer && (
+                <div>
+                  <Label className="text-sm font-medium">Commander's Answer</Label>
+                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 mt-1">
+                    <p className="whitespace-pre-wrap text-green-800 dark:text-green-200" data-testid="text-question-answer">
+                      {selectedQuestion.answer}
+                    </p>
+                  </div>
+                </div>
+              )}
               
               <div className="flex items-center space-x-4">
                 <div>

@@ -132,6 +132,7 @@ export const questions = pgTable("questions", {
   priority: priorityEnum("priority").default("Normal").notNull(),
   status: ticketStatusEnum("status").default("Open").notNull(),
   tags: json("tags").$type<string[]>().default([]).notNull(),
+  answer: text("answer"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -174,6 +175,18 @@ export const auditLogs = pgTable("audit_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Notifications table
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  toUserId: varchar("to_user_id").notNull().references(() => users.id),
+  fromUserId: varchar("from_user_id").notNull().references(() => users.id),
+  type: text("type").notNull(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Push subscriptions table
 export const pushSubscriptions = pgTable("push_subscriptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -196,6 +209,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   dailyLogs: many(dailyLogs),
   disciplineTargets: many(userDisciplineTargets),
   auditLogs: many(auditLogs),
+  sentNotifications: many(notifications, { relationName: "sentNotifications" }),
+  receivedNotifications: many(notifications, { relationName: "receivedNotifications" }),
 }));
 
 export const institutionsRelations = relations(institutions, ({ many }) => ({
@@ -294,6 +309,19 @@ export const commanderAvailabilityRelations = relations(commanderAvailability, (
   }),
 }));
 
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  toUser: one(users, {
+    fields: [notifications.toUserId],
+    references: [users.id],
+    relationName: "receivedNotifications",
+  }),
+  fromUser: one(users, {
+    fields: [notifications.fromUserId],
+    references: [users.id],
+    relationName: "sentNotifications",
+  }),
+}));
+
 // Insert schemas  
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -358,6 +386,11 @@ export const insertInviteCodeSchema = createInsertSchema(inviteCodes).omit({
   createdAt: true,
 });
 
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -381,3 +414,5 @@ export type UserDisciplineTarget = typeof userDisciplineTargets.$inferSelect;
 export type InsertUserDisciplineTarget = z.infer<typeof insertUserDisciplineTargetsSchema>;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type InsertInviteCode = z.infer<typeof insertInviteCodeSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;

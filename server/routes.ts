@@ -390,11 +390,11 @@ export function registerRoutes(app: Express): Server {
   // Update question status
   app.patch("/api/questions/:id", requireAuth, async (req, res) => {
     try {
-      const { status, response } = req.body;
+      const { status, answer } = req.body;
       const updates: any = {};
       
       if (status) updates.status = status;
-      if (response) updates.response = response;
+      if (answer) updates.answer = answer;
       
       const question = await storage.updateQuestion(req.params.id, updates);
       
@@ -408,6 +408,18 @@ export function registerRoutes(app: Express): Server {
           action: "update",
           diff: updates,
         });
+        
+        // Create notification when question is answered
+        if (status === 'Answered' && answer) {
+          const { createNotification } = await import('./email-notifications');
+          await createNotification({
+            toUserId: question.fromUserId,
+            fromUserId: req.user!.id,
+            type: 'question_answered',
+            title: `Your Question Was Answered`,
+            message: `Your question "${question.title}" has been answered by your commander.`,
+          });
+        }
         
         res.json(question);
       } else {
@@ -708,10 +720,16 @@ export function registerRoutes(app: Express): Server {
   // Send test notification
   app.post("/api/notifications/test", requireAuth, async (req, res) => {
     try {
-      // For now, just return success (would implement actual push sending in production)
-      res.json({ 
-        message: "Test notification sent! (Note: This is a demo - actual push notifications would be implemented with VAPID keys in production)" 
+      const { createNotification } = await import('./email-notifications');
+      await createNotification({
+        toUserId: req.user!.id,
+        fromUserId: req.user!.id, 
+        type: 'answer',
+        title: 'Test Notification',
+        message: 'This is a test notification to verify the system is working.',
       });
+      
+      res.json({ message: "Test notification sent successfully" });
     } catch (error) {
       console.error("Error sending test notification:", error);
       res.status(500).json({ message: "Failed to send test notification" });
@@ -722,7 +740,7 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
       const { getNotificationsForUser } = await import('./email-notifications');
-      const notifications = getNotificationsForUser(req.user!.id);
+      const notifications = await getNotificationsForUser(req.user!.id);
       res.json(notifications);
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -735,7 +753,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const { id } = req.params;
       const { markNotificationAsRead } = await import('./email-notifications');
-      const success = markNotificationAsRead(id);
+      const success = await markNotificationAsRead(id);
       
       if (!success) {
         return res.status(404).json({ message: "Notification not found" });

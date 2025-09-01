@@ -1,5 +1,6 @@
 import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "./db";
+export { db };
 import {
   users,
   institutions,
@@ -348,7 +349,7 @@ export class DatabaseStorage implements IStorage {
     const membershipData = {
       userId: insertMembership.userId,
       communityId: insertMembership.communityId,
-      roles: insertMembership.roles || ['Member'],
+      roles: Array.isArray(insertMembership.roles) ? insertMembership.roles : ['Member'],
       subgroupId: insertMembership.subgroupId || null
     };
     
