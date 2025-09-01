@@ -18,6 +18,11 @@ interface MonthlyTargetsModalProps {
 }
 
 export default function MonthlyTargetsModal({ isOpen, onClose, month, year, userId }: MonthlyTargetsModalProps) {
+  // Get current user data
+  const { data: user } = useQuery<any>({
+    queryKey: ["/api/user"],
+  });
+
   // Get user memberships to check if current user is admin
   const { data: memberships } = useQuery<any[]>({
     queryKey: ["/api/memberships"],
@@ -27,6 +32,9 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
   const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
   const userRoles = currentMembership?.roles || [];
   const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
+  
+  // Check if admin is editing their own targets or someone else's
+  const isEditingOwnTargets = userId === user?.id;
   
   // Only allow admins to access this modal
   if (!isAdmin) {
@@ -196,7 +204,8 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
             </CardContent>
           </Card>
 
-          {/* Monthly Completion Goals */}
+          {/* Monthly Completion Goals - Only show when admin is editing their own targets */}
+          {isEditingOwnTargets && (
           <Card>
             <CardContent className="p-4 space-y-4">
               <h4 className="font-medium">Monthly Completion Goals</h4>
@@ -259,6 +268,7 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
               </div>
             </CardContent>
           </Card>
+          )}
 
           <div className="flex gap-3">
             <Button variant="outline" onClick={onClose} className="flex-1">
