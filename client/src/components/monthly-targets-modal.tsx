@@ -18,6 +18,20 @@ interface MonthlyTargetsModalProps {
 }
 
 export default function MonthlyTargetsModal({ isOpen, onClose, month, year, userId }: MonthlyTargetsModalProps) {
+  // Get user memberships to check if current user is admin
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
+  });
+  
+  // Check if current user is admin
+  const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
+  const userRoles = currentMembership?.roles || [];
+  const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
+  
+  // Only allow admins to access this modal
+  if (!isAdmin) {
+    return null;
+  }
   const [targets, setTargets] = useState({
     bibleReading: "",
     fasting: "",
@@ -98,7 +112,7 @@ export default function MonthlyTargetsModal({ isOpen, onClose, month, year, user
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Edit Discipline Targets & Goals
+            Edit Discipline Targets & Goals (Admin Only)
           </DialogTitle>
         </DialogHeader>
         

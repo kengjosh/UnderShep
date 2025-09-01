@@ -548,9 +548,10 @@ export function registerRoutes(app: Express): Server {
     try {
       const { month, year, userId, ...targets } = req.body;
       
-      // Only allow users to update their own targets
-      if (userId !== req.user!.id) {
-        return res.status(403).json({ message: "Insufficient permissions" });
+      // Only allow admins to update targets
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions - Admin access required" });
       }
       
       // Map all discipline target fields

@@ -34,6 +34,11 @@ export default function Tracking() {
     queryKey: ["/api/communities/default/members"],
   });
 
+  // Get user memberships to check roles
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
+  });
+
   // Get user discipline targets
   const { data: disciplineTargets } = useQuery({
     queryKey: ["/api/users", selectedUserId, "discipline-targets"],
@@ -61,6 +66,11 @@ export default function Tracking() {
   // Get selected user info
   const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
   const canEdit = selectedUserId === user?.id;
+  
+  // Check if current user is admin
+  const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
+  const userRoles = currentMembership?.roles || [];
+  const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
   
   // Get current date info
   const today = new Date();
@@ -183,10 +193,17 @@ export default function Tracking() {
 
               {/* Monthly Progress */}
               <div>
-                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  {canEdit ? 'Monthly Progress' : `${selectedUser?.displayName}'s Monthly Progress`}
-                </h2>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    {canEdit ? 'Monthly Progress' : `${selectedUser?.displayName}'s Monthly Progress`}
+                  </h2>
+                  {!isAdmin && (
+                    <Badge variant="secondary" className="text-xs">
+                      Completion Goals Only
+                    </Badge>
+                  )}
+                </div>
                 <DisciplineCarousel
                   mode="progress"
                   month={selectedMonth}
@@ -197,8 +214,8 @@ export default function Tracking() {
                 />
               </div>
 
-              {/* User Discipline Targets */}
-              {disciplineTargets && (
+              {/* User Discipline Targets - Only for Admins */}
+              {disciplineTargets && isAdmin && (
                 <Card className="border-0 shadow-xl bg-gradient-to-br from-primary/5 via-card to-secondary/5 backdrop-blur-sm">
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
@@ -273,8 +290,8 @@ export default function Tracking() {
                 </Card>
               )}
 
-              {/* Update Monthly Plan */}
-              {canEdit && (
+              {/* Update Monthly Plan - Only for Admins */}
+              {isAdmin && (
                 <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
                   <CardHeader>
                     <CardTitle className="text-xl font-bold flex items-center">
@@ -305,8 +322,8 @@ export default function Tracking() {
         </div>
       </main>
 
-      {/* Monthly Targets Modal - Only show when can edit */}
-      {canEdit && (
+      {/* Monthly Targets Modal - Only for Admins */}
+      {isAdmin && (
         <MonthlyTargetsModal
           isOpen={showTargetsModal}
           onClose={() => setShowTargetsModal(false)}
