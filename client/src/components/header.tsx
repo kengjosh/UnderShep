@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 import NotificationsDropdown from "@/components/notifications-dropdown";
+import CommunitySelector from "@/components/community-selector";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
@@ -92,6 +93,13 @@ export default function Header() {
                     </div>
                   </div>
                   
+                  {/* Community Selector in mobile nav */}
+                  <div className="p-4 border-b border-border/50">
+                    <div className="lg:hidden">
+                      <CommunitySelector />
+                    </div>
+                  </div>
+
                   {/* Navigation */}
                   <nav className="flex-1 p-4 space-y-2">
                     {navigation.map((item) => (
@@ -141,20 +149,27 @@ export default function Header() {
             </Sheet>
           </div>
 
-          {/* Center - Brand Logo */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
-              <img 
-                src={logoImage} 
-                alt="UnderShep Logo" 
-                className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-              />
+          {/* Center - Brand Logo and Community Selector */}
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center border border-primary/20">
+                <img 
+                  src={logoImage} 
+                  alt="UnderShep Logo" 
+                  className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                />
+              </div>
+              <div className="text-center hidden sm:block">
+                <h1 className="font-bold text-lg sm:text-xl tracking-wide">UnderShep</h1>
+              </div>
+              <div className="text-center sm:hidden">
+                <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
+              </div>
             </div>
-            <div className="text-center hidden sm:block">
-              <h1 className="font-bold text-lg sm:text-xl tracking-wide">UnderShep</h1>
-            </div>
-            <div className="text-center sm:hidden">
-              <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
+            
+            {/* Community Selector - Hidden on mobile */}
+            <div className="hidden lg:block">
+              <CommunitySelector />
             </div>
           </div>
 
