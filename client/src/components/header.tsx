@@ -24,6 +24,10 @@ export default function Header() {
     queryKey: ["/api/meetings"],
   });
   
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
+  });
+  
   // Calculate total notifications
   const unreadQuestions = questions?.filter(q => q.status === 'pending')?.length || 0;
   const upcomingMeetings = meetings?.filter(m => new Date(m.startsAt) > new Date())?.length || 0;
@@ -195,7 +199,12 @@ export default function Header() {
                       <p className="text-sm font-medium truncate" data-testid="text-user-name">
                         {user?.displayName || "Unknown User"}
                       </p>
-                      <p className="text-xs text-muted-foreground">Member</p>
+                      <p className="text-xs text-muted-foreground" data-testid="text-user-role">
+                        {memberships?.[0]?.roles?.includes('SuperAdmin') ? 'SuperAdmin' :
+                         memberships?.[0]?.roles?.includes('InstitutionAdmin') ? 'Institution Admin' :
+                         memberships?.[0]?.roles?.includes('CommunityModerator') ? 'Community Moderator' :
+                         memberships?.[0]?.roles?.includes('Commander') ? 'Commander' : 'Member'}
+                      </p>
                     </div>
                   </div>
                 </div>

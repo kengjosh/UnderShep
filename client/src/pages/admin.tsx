@@ -29,7 +29,8 @@ export default function Admin() {
 
   // Check if user can manage subgroups (admins and commanders)
   const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
-  const canManageSubgroups = currentMembership && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(currentMembership.role);
+  const userRoles = currentMembership?.roles || [];
+  const canManageSubgroups = currentMembership && userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(role));
 
   // Get current community info
   const { data: community } = useQuery<any>({

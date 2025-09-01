@@ -105,7 +105,7 @@ export default function MemberManagement() {
     const rows = data.map(row => [
       row.displayName || "",
       row.email || "",
-      row.role || "Member",
+      Array.isArray(row.roles) ? row.roles.join(', ') : (row.role || "Member"),
       row.bibleReading || "",
       row.fasting || "",
       row.morningIntimacy || "",
@@ -141,8 +141,12 @@ export default function MemberManagement() {
     queryKey: ["/api/memberships"],
   });
   
-  const userRole = memberships?.[0]?.role;
-  const hasAdminAccess = userRole && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(userRole);
+  const userRoles = memberships?.[0]?.roles || [];
+  const hasAdminAccess = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
+  const primaryRole = userRoles.includes('SuperAdmin') ? 'SuperAdmin' : 
+                     userRoles.includes('InstitutionAdmin') ? 'InstitutionAdmin' :
+                     userRoles.includes('CommunityModerator') ? 'CommunityModerator' :
+                     userRoles.includes('Commander') ? 'Commander' : 'Member';
 
   // Handle member removal
   const handleRemoveMember = (userId: string, memberName: string) => {
@@ -168,7 +172,7 @@ export default function MemberManagement() {
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">Admin Access Required</h3>
           <p className="text-muted-foreground">You need administrator permissions to manage member roles.</p>
-          <p className="text-sm text-muted-foreground mt-2">Current role: {userRole || 'Unknown'}</p>
+          <p className="text-sm text-muted-foreground mt-2">Current role: {primaryRole || 'Unknown'}</p>
         </CardContent>
       </Card>
     );

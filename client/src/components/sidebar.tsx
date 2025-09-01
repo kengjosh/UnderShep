@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Home, Calendar, MessageCircle, CalendarDays, Users, BarChart, Settings, LogOut } from "lucide-react";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
@@ -7,6 +8,11 @@ import { useIsMobile } from "@/hooks/use-mobile";
 export default function Sidebar() {
   const { user, logoutMutation } = useAuth();
   const [location, setLocation] = useLocation();
+  
+  // Get user memberships to display correct role
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
+  });
   const isMobile = useIsMobile();
 
   // Hide sidebar completely on mobile
@@ -89,7 +95,12 @@ export default function Sidebar() {
             <p className="font-semibold text-sm" data-testid="text-user-name">
               {user?.displayName || "Unknown User"}
             </p>
-            <p className="text-xs text-muted-foreground">Member</p>
+            <p className="text-xs text-muted-foreground" data-testid="text-user-role">
+              {memberships?.[0]?.roles?.includes('SuperAdmin') ? 'SuperAdmin' :
+               memberships?.[0]?.roles?.includes('InstitutionAdmin') ? 'Institution Admin' :
+               memberships?.[0]?.roles?.includes('CommunityModerator') ? 'Community Moderator' :
+               memberships?.[0]?.roles?.includes('Commander') ? 'Commander' : 'Member'}
+            </p>
           </div>
           <button
             onClick={() => logoutMutation.mutate()}
