@@ -17,6 +17,7 @@ import Reports from "@/pages/reports";
 import Admin from "@/pages/admin";
 import Profile from "@/pages/profile";
 import MySubgroup from "./components/my-subgroup";
+import CommunitySetup from "@/pages/community-setup";
 
 function Router() {
   return (
@@ -32,6 +33,7 @@ function Router() {
       <ProtectedRoute path="/profile" component={Profile} />
       <Route path="/auth" component={AuthPage} />
       <Route path="/community-access" component={CommunityAccess} />
+      <ProtectedRoute path="/community-setup" component={CommunitySetup} />
       <Route component={NotFound} />
     </Switch>
   );

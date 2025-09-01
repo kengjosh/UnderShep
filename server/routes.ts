@@ -149,6 +149,46 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Create/update discipline templates for a community (setup wizard)
+  app.post("/api/communities/:id/discipline-templates", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin permissions for this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { templates } = req.body;
+      
+      if (!Array.isArray(templates)) {
+        return res.status(400).json({ message: "Templates must be an array" });
+      }
+
+      // Clear existing templates for this community first
+      await storage.clearDisciplineTemplatesByCommunity(req.params.id);
+
+      // Create new templates
+      const createdTemplates = [];
+      for (const template of templates) {
+        const created = await storage.createDisciplineTemplate({
+          communityId: req.params.id,
+          key: template.key,
+          label: template.label,
+          unit: template.unit || null,
+          isNumeric: template.isNumeric || false,
+          isDailyGrid: template.isDailyGrid !== false,
+          order: template.order || 1
+        });
+        createdTemplates.push(created);
+      }
+
+      res.json(createdTemplates);
+    } catch (error) {
+      console.error("Failed to create discipline templates:", error);
+      res.status(500).json({ message: "Failed to create discipline templates" });
+    }
+  });
+
   // Get guidance panel for a community
   app.get("/api/communities/:id/guidance", requireAuth, async (req, res) => {
     try {
@@ -156,6 +196,43 @@ export function registerRoutes(app: Express): Server {
       res.json(panel || { contentMarkdown: "" });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch guidance panel" });
+    }
+  });
+
+  // Create/update guidance panel for a community (setup wizard)
+  app.post("/api/communities/:id/guidance", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin permissions for this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const { contentMarkdown } = req.body;
+
+      // Check if guidance panel already exists
+      const existingPanel = await storage.getGuidancePanelByCommunity(req.params.id);
+      
+      let panel;
+      if (existingPanel) {
+        // Update existing panel
+        panel = await storage.updateGuidancePanel(existingPanel.id, {
+          contentMarkdown: contentMarkdown || "",
+          updatedByUserId: req.user!.id
+        });
+      } else {
+        // Create new panel
+        panel = await storage.createGuidancePanel({
+          communityId: req.params.id,
+          contentMarkdown: contentMarkdown || "",
+          updatedByUserId: req.user!.id
+        });
+      }
+
+      res.json(panel);
+    } catch (error) {
+      console.error("Failed to save guidance panel:", error);
+      res.status(500).json({ message: "Failed to save guidance panel" });
     }
   });
 

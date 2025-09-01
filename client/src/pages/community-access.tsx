@@ -67,13 +67,14 @@ export default function CommunityAccess() {
       const res = await apiRequest("POST", "/api/communities", data);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (community) => {
       toast({
         title: "Community created!",
-        description: "Your community has been created successfully.",
+        description: "Let's set up your community with a quick walkthrough.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
-      setLocation("/");
+      // Redirect to setup wizard instead of dashboard
+      setLocation(`/community-setup?community=${community.id}`);
     },
     onError: (error: Error) => {
       toast({

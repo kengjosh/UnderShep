@@ -117,9 +117,13 @@ export interface IStorage {
   
   // Discipline template methods
   getDisciplineTemplatesByCommunity(communityId: string): Promise<any[]>;
+  clearDisciplineTemplatesByCommunity(communityId: string): Promise<void>;
+  createDisciplineTemplate(template: any): Promise<any>;
   
   // Guidance panel methods
   getGuidancePanelByCommunity(communityId: string): Promise<any | undefined>;
+  createGuidancePanel(panel: any): Promise<any>;
+  updateGuidancePanel(id: string, updates: any): Promise<any>;
   
   // Commander methods
   getMembersByCommander(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>>;
@@ -349,8 +353,8 @@ export class DatabaseStorage implements IStorage {
     const [membership] = await db
       .insert(memberships)
       .values({
-        userId: insertMembership.userId,
         communityId: insertMembership.communityId,
+        userId: insertMembership.userId,
         roles: insertMembership.roles || ['Member'],
         subgroupId: insertMembership.subgroupId || null
       })
@@ -558,6 +562,40 @@ export class DatabaseStorage implements IStorage {
       .from(guidancePanels)
       .where(eq(guidancePanels.communityId, communityId));
     return panel || undefined;
+  }
+
+  async clearDisciplineTemplatesByCommunity(communityId: string): Promise<void> {
+    await db
+      .delete(disciplineTemplates)
+      .where(eq(disciplineTemplates.communityId, communityId));
+  }
+
+  async createDisciplineTemplate(template: any): Promise<any> {
+    const [created] = await db
+      .insert(disciplineTemplates)
+      .values(template)
+      .returning();
+    return created;
+  }
+
+  async createGuidancePanel(panel: any): Promise<any> {
+    const [created] = await db
+      .insert(guidancePanels)
+      .values(panel)
+      .returning();
+    return created;
+  }
+
+  async updateGuidancePanel(id: string, updates: any): Promise<any> {
+    const [updated] = await db
+      .update(guidancePanels)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(guidancePanels.id, id))
+      .returning();
+    return updated;
   }
 
   async createAuditLog(log: any): Promise<void> {
