@@ -22,7 +22,7 @@ export default function Questions() {
 
   // Get received questions (if user is a commander)
   const { data: receivedQuestions, isLoading: loadingReceived } = useQuery<any[]>({
-    queryKey: ["/api/questions", { type: "received" }],
+    queryKey: ["/api/questions/received"],
   });
 
   const updateQuestionMutation = useMutation({
@@ -32,6 +32,7 @@ export default function Questions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/questions/received"] });
     },
   });
 

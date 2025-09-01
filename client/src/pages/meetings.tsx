@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { useIsMobile } from "@/hooks/use-mobile";
+import Sidebar from "@/components/sidebar";
+import MobileNav from "@/components/mobile-nav";
 import Header from "@/components/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +13,8 @@ import { CalendarDays, Clock, MapPin, Video } from "lucide-react";
 
 export default function Meetings() {
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [, setLocation] = useLocation();
+  const isMobile = useIsMobile();
 
   // Get user's meetings
   const { data: meetings, isLoading } = useQuery<any[]>({
@@ -42,7 +48,14 @@ export default function Meetings() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="flex flex-col overflow-hidden">
+      <div className="flex">
+        {/* Mobile Navigation */}
+        {isMobile && <MobileNav />}
+        
+        {/* Desktop Sidebar */}
+        {!isMobile && <Sidebar />}
+        
+        <main className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
@@ -52,7 +65,10 @@ export default function Meetings() {
                 Schedule and manage meetings with your commander
               </p>
             </div>
-            <Button data-testid="button-book-meeting">
+            <Button 
+              data-testid="button-book-meeting"
+              onClick={() => setLocation("/my-subgroup")}
+            >
               <CalendarDays className="mr-2 h-4 w-4" />
               Book Meeting
             </Button>
@@ -140,7 +156,7 @@ export default function Meetings() {
                       <p className="text-muted-foreground mb-4">
                         Schedule a meeting with your commander to discuss your progress.
                       </p>
-                      <Button>
+                      <Button onClick={() => setLocation("/my-subgroup")}>
                         Book Your First Meeting
                       </Button>
                     </div>
@@ -207,7 +223,7 @@ export default function Meetings() {
                     <p className="text-muted-foreground mb-4">
                       Choose from available time slots with your commander.
                     </p>
-                    <Button>
+                    <Button onClick={() => setLocation("/my-subgroup")}>
                       View Available Times
                     </Button>
                   </div>
@@ -217,6 +233,7 @@ export default function Meetings() {
           </Tabs>
         </div>
       </main>
+      </div>
     </div>
   );
 }

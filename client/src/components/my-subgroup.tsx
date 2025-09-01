@@ -61,12 +61,7 @@ export default function MySubgroup() {
       setQuestionPriority("medium");
       toast({
         title: "Question Sent",
-        description: "Your question has been sent to your commander.",
-        action: {
-          altText: "View in Questions",
-          label: "View Questions",
-          onClick: () => setLocation("/questions")
-        }
+        description: "Your question has been sent to your commander. Check Questions page.",
       });
     },
     onError: (error: any) => {
@@ -80,7 +75,16 @@ export default function MySubgroup() {
 
   // Submit meeting request mutation
   const submitMeetingMutation = useMutation({
-    mutationFn: async (data: { title: string; description: string; scheduledAt: string; attendeeId: string }) => {
+    mutationFn: async (data: {
+      communityId: string;
+      subgroupId: string | null;
+      memberId: string;
+      commanderId: string;
+      startsAt: string;
+      endsAt: string;
+      notes?: string;
+      location?: string;
+    }) => {
       const res = await apiRequest("POST", "/api/meetings", data);
       return await res.json();
     },
@@ -89,16 +93,11 @@ export default function MySubgroup() {
       setIsMeetingDialogOpen(false);
       setMeetingTitle("");
       setMeetingDescription("");
-      setMeetingDate("");
+      setMeetingDate(undefined);
       setMeetingTime("");
       toast({
         title: "Meeting Requested",
-        description: "Your meeting request has been sent to your commander.",
-        action: {
-          altText: "View in Meetings",
-          label: "View Meetings",
-          onClick: () => setLocation("/meetings")
-        }
+        description: "Your meeting request has been sent to your commander. Check Meetings page.",
       });
     },
     onError: (error: any) => {

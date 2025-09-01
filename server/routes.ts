@@ -347,18 +347,20 @@ export function registerRoutes(app: Express): Server {
   // Get questions for user
   app.get("/api/questions", requireAuth, async (req, res) => {
     try {
-      const { type } = req.query;
-      let questions;
-      
-      if (type === "received") {
-        questions = await storage.getQuestionsByCommander(req.user!.id);
-      } else {
-        questions = await storage.getQuestionsByUser(req.user!.id);
-      }
-      
+      const questions = await storage.getQuestionsByUser(req.user!.id);
       res.json(questions);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch questions" });
+    }
+  });
+
+  // Get received questions (for commanders)
+  app.get("/api/questions/received", requireAuth, async (req, res) => {
+    try {
+      const questions = await storage.getQuestionsByCommander(req.user!.id);
+      res.json(questions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch received questions" });
     }
   });
 
