@@ -54,6 +54,16 @@ export default function Dashboard() {
     enabled: !!selectedUserId
   });
 
+  // Get daily log data for streaks calculation
+  const { data: dailyLog } = useQuery({
+    queryKey: ["/api/communities/default/daily-log"],
+    queryFn: async () => {
+      const response = await fetch(`/api/communities/default/daily-log?userId=${selectedUserId}`);
+      return response.json();
+    },
+    enabled: !!selectedUserId
+  });
+
 
   // Set default selected user to current user
   useEffect(() => {
@@ -179,7 +189,100 @@ export default function Dashboard() {
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-7xl mx-auto p-6 space-y-6">
             
-            {/* Community Guidelines - First Thing You See */}
+            {/* Streaks Section - First Thing You See */}
+            {dailyLog && selectedUserId && (
+              <Card className="border-0 shadow-xl bg-gradient-to-br from-green-50 via-card to-emerald-50 dark:from-green-950 dark:via-card dark:to-emerald-950 backdrop-blur-sm">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center text-xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                    <TrendingUp className="w-6 h-6 mr-3 text-green-600" />
+                    🔥 Current Streaks
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">{canEdit ? 'Your current discipline streaks' : `${selectedUser?.displayName || 'Member'}'s current streaks`}</p>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                    {Object.entries(dailyLog.entries || {}).map(([discipline, entries]) => {
+                      // Calculate current streak
+                      const today = new Date();
+                      let streak = 0;
+                      for (let i = 0; i < 365; i++) {
+                        const checkDate = new Date(today);
+                        checkDate.setDate(today.getDate() - i);
+                        const dateKey = checkDate.getDate().toString();
+                        const monthKey = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}`;
+                        
+                        if (entries && typeof entries === 'object' && monthKey in entries) {
+                          const monthData = (entries as any)[monthKey];
+                          if (monthData && typeof monthData === 'object' && 
+                              dateKey in monthData && monthData[dateKey] === 'completed') {
+                            streak++;
+                          } else {
+                            break;
+                          }
+                        } else {
+                          break;
+                        }
+                      }
+                      
+                      const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                      
+                      // Icon mapping for each discipline
+                      const disciplineConfig = {
+                        bibleReading: { icon: BookOpen, colors: "from-blue-500 to-indigo-600", bgColors: "from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-900" },
+                        fasting: { icon: Clock, colors: "from-orange-500 to-red-600", bgColors: "from-orange-50 to-red-100 dark:from-orange-950 dark:to-red-900" },
+                        morningIntimacy: { icon: Sunrise, colors: "from-yellow-500 to-orange-600", bgColors: "from-yellow-50 to-orange-100 dark:from-yellow-950 dark:to-orange-900" },
+                        midnightPrayer: { icon: Moon, colors: "from-purple-500 to-indigo-600", bgColors: "from-purple-50 to-indigo-100 dark:from-purple-950 dark:to-indigo-900" },
+                        meditation: { icon: Brain, colors: "from-green-500 to-teal-600", bgColors: "from-green-50 to-teal-100 dark:from-green-950 dark:to-teal-900" },
+                        monthlyRetreat: { icon: Mountain, colors: "from-slate-500 to-gray-600", bgColors: "from-slate-50 to-gray-100 dark:from-slate-950 dark:to-gray-900" },
+                        prayerWalk: { icon: Footprints, colors: "from-emerald-500 to-green-600", bgColors: "from-emerald-50 to-green-100 dark:from-emerald-950 dark:to-green-900" },
+                        evangelism: { icon: UserCheck, colors: "from-pink-500 to-rose-600", bgColors: "from-pink-50 to-rose-100 dark:from-pink-950 dark:to-rose-900" },
+                        completionOfNewTestament: { icon: BookCheck, colors: "from-violet-500 to-purple-600", bgColors: "from-violet-50 to-purple-100 dark:from-violet-950 dark:to-purple-900" },
+                        silenceHour: { icon: VolumeX, colors: "from-cyan-500 to-blue-600", bgColors: "from-cyan-50 to-blue-100 dark:from-cyan-950 dark:to-blue-900" }
+                      };
+
+                      const config = disciplineConfig[discipline as keyof typeof disciplineConfig] || { 
+                        icon: CheckCircle, 
+                        colors: "from-gray-500 to-slate-600", 
+                        bgColors: "from-gray-50 to-slate-100 dark:from-gray-950 dark:to-slate-900" 
+                      };
+                      const IconComponent = config.icon;
+                      
+                      return (
+                        <div key={discipline} className={`group relative p-4 bg-gradient-to-br ${config.bgColors} rounded-xl border border-border/50 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] min-h-[100px] flex flex-col justify-between`}>
+                          <div className={`absolute inset-0 bg-gradient-to-br ${config.colors} rounded-xl opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
+                          <div className="relative flex-1 flex flex-col">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className={`p-2 rounded-lg bg-gradient-to-br ${config.colors} shadow-md`}>
+                                <IconComponent className="w-4 h-4 text-white" />
+                              </div>
+                              {streak > 0 && (
+                                <div className="text-lg">🔥</div>
+                              )}
+                            </div>
+                            <div className="flex-1 flex flex-col justify-between">
+                              <div className={`font-bold text-xs leading-tight text-gray-700 dark:text-gray-200 mb-2 line-clamp-2`}>{displayName}</div>
+                              <div className={`text-2xl font-black bg-gradient-to-r ${config.colors} bg-clip-text text-transparent group-hover:scale-110 transition-transform duration-200 flex items-center`}>
+                                {streak}
+                                <span className="text-xs font-normal text-muted-foreground ml-1">days</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }).filter(Boolean)}
+                  </div>
+                  {(!dailyLog.entries || Object.keys(dailyLog.entries).length === 0) && (
+                    <div className="p-8 text-center text-muted-foreground">
+                      <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No tracking data yet</p>
+                      <p className="text-sm mt-1">Start tracking to build your streaks!</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Community Guidelines */}
             <GuidancePanel />
             
             {/* User Discipline Targets */}
