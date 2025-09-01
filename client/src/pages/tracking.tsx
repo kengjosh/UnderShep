@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/header";
 import DisciplineCarousel from "@/components/discipline-carousel";
 import MonthlyTargetsModal from "@/components/monthly-targets-modal";
+import MonthlyCompletionGoals from "@/components/monthly-completion-goals";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -289,6 +290,14 @@ export default function Tracking() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Monthly Completion Goals - Available to all users */}
+              <MonthlyCompletionGoals
+                month={selectedMonth}
+                year={selectedYear}
+                userId={selectedUserId || user?.id || ""}
+                canEdit={canEdit}
+              />
 
               {/* Update Monthly Plan - Only for Admins */}
               {isAdmin && (

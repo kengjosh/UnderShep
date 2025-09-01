@@ -543,7 +543,46 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update monthly targets endpoint  
+  // Update monthly completion goals endpoint - for all users
+  app.post("/api/users/monthly-completion-goals", requireAuth, async (req, res) => {
+    try {
+      const { month, year, userId, ...goals } = req.body;
+      
+      // Only allow users to update their own goals
+      if (userId !== req.user!.id) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
+      // Get current targets to preserve discipline targets (admin-only values)
+      const currentTargets = await storage.getUserDisciplineTargets(userId, 'default');
+      
+      // Map completion goals while preserving existing discipline targets
+      const disciplineData = {
+        userId: userId,
+        communityId: 'default',
+        // Preserve existing discipline targets (admin-set values)
+        bibleReading: currentTargets?.bibleReading || null,
+        fasting: currentTargets?.fasting || null,
+        morningIntimacy: currentTargets?.morningIntimacy || null,
+        midnightPrayer: currentTargets?.midnightPrayer || null,
+        meditation: currentTargets?.meditation || null,
+        // Update completion goals (user-toggleable)
+        monthlyRetreat: goals.monthlyRetreat ? 'Yes' : null,
+        prayerWalk: goals.prayerWalk ? 'Yes' : null,
+        evangelism: goals.evangelism ? 'Yes' : null,
+        completionOfNewTestament: goals.completionOfNewTestament ? 'Yes' : null,
+        silenceHour: goals.silenceHour ? 'Yes' : null,
+      };
+      
+      const updatedTargets = await storage.createOrUpdateUserDisciplineTargets(disciplineData);
+      res.json(updatedTargets);
+    } catch (error) {
+      console.error("Failed to update monthly completion goals:", error);
+      res.status(500).json({ message: "Failed to update monthly completion goals" });
+    }
+  });
+
+  // Update monthly targets endpoint - admin only
   app.post("/api/users/monthly-targets", requireAuth, async (req, res) => {
     try {
       const { month, year, userId, ...targets } = req.body;
