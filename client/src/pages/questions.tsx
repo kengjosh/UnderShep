@@ -10,9 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 export default function Questions() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
+  const [selectedQuestion, setSelectedQuestion] = useState<any>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
   const isMobile = useIsMobile();
 
   // Get user's sent questions
@@ -117,7 +122,15 @@ export default function Questions() {
                   ) : sentQuestions && sentQuestions.length > 0 ? (
                     <div className="space-y-4">
                       {sentQuestions.map((question: any) => (
-                        <div key={question.id} className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+                        <div 
+                          key={question.id} 
+                          className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setSelectedQuestion(question);
+                            setDetailModalOpen(true);
+                          }}
+                          data-testid={`question-card-${question.id}`}
+                        >
                           <div className="flex items-start justify-between mb-3">
                             <div className="flex-1">
                               <h3 className="font-medium text-lg mb-1">{question.title}</h3>
@@ -181,7 +194,15 @@ export default function Questions() {
                   ) : receivedQuestions && receivedQuestions.length > 0 ? (
                     <div className="space-y-4">
                       {receivedQuestions.map((question: any) => (
-                        <div key={question.id} className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+                        <div 
+                          key={question.id} 
+                          className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setSelectedQuestion(question);
+                            setDetailModalOpen(true);
+                          }}
+                          data-testid={`received-question-card-${question.id}`}
+                        >
                           <div className="flex items-start justify-between mb-3">
                             <div className="flex-1">
                               <h3 className="font-medium text-lg mb-1">{question.title}</h3>
@@ -252,6 +273,80 @@ export default function Questions() {
         isOpen={questionModalOpen}
         onClose={() => setQuestionModalOpen(false)}
       />
+      
+      {/* Question Detail Modal */}
+      {selectedQuestion && (
+        <Dialog open={detailModalOpen} onOpenChange={setDetailModalOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center">
+                <i className="fas fa-question-circle text-primary mr-2"></i>
+                Question Details
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm font-medium">Subject</Label>
+                <p className="text-lg font-medium mt-1">{selectedQuestion.title}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium">Message</Label>
+                <div className="bg-muted/50 rounded-lg p-4 mt-1">
+                  <p className="whitespace-pre-wrap">{selectedQuestion.body}</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center space-x-4">
+                <div>
+                  <Label className="text-sm font-medium">Priority</Label>
+                  <Badge className={`${getPriorityColor(selectedQuestion.priority)} mt-1`}>
+                    {selectedQuestion.priority}
+                  </Badge>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium">Status</Label>
+                  <span className={`text-sm font-medium ${getStatusColor(selectedQuestion.status)} block mt-1`}>
+                    {selectedQuestion.status}
+                  </span>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium">Created</Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {formatDate(selectedQuestion.createdAt)}
+                  </p>
+                </div>
+              </div>
+              
+              {selectedQuestion.tags && selectedQuestion.tags.length > 0 && (
+                <div>
+                  <Label className="text-sm font-medium">Tags</Label>
+                  <div className="flex items-center space-x-1 mt-1">
+                    {selectedQuestion.tags.map((tag: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setDetailModalOpen(false)}
+                  data-testid="button-close-question-detail"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
       </div>
     </div>
   );
