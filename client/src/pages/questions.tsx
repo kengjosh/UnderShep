@@ -6,6 +6,7 @@ import Header from "@/components/header";
 import Sidebar from "@/components/sidebar";
 import MobileNav from "@/components/mobile-nav";
 import QuestionModal from "@/components/question-modal";
+import QuestionResponseModal from "@/components/question-response-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ export default function Questions() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [selectedQuestion, setSelectedQuestion] = useState<any>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [responseModalOpen, setResponseModalOpen] = useState(false);
   const isMobile = useIsMobile();
 
   // Get user's sent questions
@@ -223,29 +225,23 @@ export default function Questions() {
                                 {question.priority}
                               </Badge>
                               <div className="flex space-x-2">
-                                {question.status === "Open" && (
+                                {(question.status === "Open" || question.status === "InProgress") && (
                                   <Button
                                     size="sm"
-                                    onClick={() => updateQuestionMutation.mutate({ 
-                                      id: question.id, 
-                                      status: "InProgress" 
-                                    })}
-                                    disabled={updateQuestionMutation.isPending}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedQuestion(question);
+                                      setResponseModalOpen(true);
+                                    }}
+                                    data-testid={`button-respond-${question.id}`}
                                   >
-                                    Start Review
+                                    Respond
                                   </Button>
                                 )}
-                                {question.status === "InProgress" && (
-                                  <Button
-                                    size="sm"
-                                    onClick={() => updateQuestionMutation.mutate({ 
-                                      id: question.id, 
-                                      status: "Answered" 
-                                    })}
-                                    disabled={updateQuestionMutation.isPending}
-                                  >
-                                    Mark Answered
-                                  </Button>
+                                {question.status === "Answered" && (
+                                  <Badge variant="secondary" className="text-green-600">
+                                    ✓ Answered
+                                  </Badge>
                                 )}
                               </div>
                             </div>
@@ -347,6 +343,13 @@ export default function Questions() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Question Response Modal */}
+      <QuestionResponseModal
+        question={selectedQuestion}
+        isOpen={responseModalOpen}
+        onClose={() => setResponseModalOpen(false)}
+      />
       </div>
     </div>
   );

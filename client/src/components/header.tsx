@@ -9,29 +9,16 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
+import NotificationsDropdown from "@/components/notifications-dropdown";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [location, setLocation] = useLocation();
   const [isNavOpen, setIsNavOpen] = useState(false);
   
-  // Get notifications (questions + meetings)
-  const { data: questions } = useQuery<any[]>({
-    queryKey: ["/api/questions"],
-  });
-  
-  const { data: meetings } = useQuery<any[]>({
-    queryKey: ["/api/meetings"],
-  });
-  
   const { data: memberships } = useQuery<any[]>({
     queryKey: ["/api/memberships"],
   });
-  
-  // Calculate total notifications
-  const unreadQuestions = questions?.filter(q => q.status === 'pending')?.length || 0;
-  const upcomingMeetings = meetings?.filter(m => new Date(m.startsAt) > new Date())?.length || 0;
-  const totalNotifications = unreadQuestions + upcomingMeetings;
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
@@ -120,11 +107,6 @@ export default function Header() {
                       >
                         <item.icon className="w-5 h-5" />
                         <span className="font-medium">{item.name}</span>
-                        {item.name === "Questions" && totalNotifications > 0 && (
-                          <span className="ml-auto bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
-                            {totalNotifications}
-                          </span>
-                        )}
                       </button>
                     ))}
                   </nav>
@@ -234,78 +216,7 @@ export default function Header() {
             </DropdownMenu>
 
             {/* Notifications */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className="relative"
-                  data-testid="button-notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  {totalNotifications > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground w-5 h-5 rounded-full text-xs flex items-center justify-center animate-pulse">
-                      {totalNotifications}
-                    </span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-80">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">Notifications</h3>
-                    <Badge variant="secondary">{totalNotifications}</Badge>
-                  </div>
-                  
-                  {totalNotifications === 0 ? (
-                    <div className="text-center py-6 text-muted-foreground">
-                      <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      <p>No new notifications</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3 max-h-64 overflow-y-auto">
-                      {/* Pending Questions */}
-                      {questions?.filter(q => q.status === 'pending').slice(0, 3).map((question: any) => (
-                        <div key={question.id} className="flex items-start space-x-3 p-2 hover:bg-muted rounded-lg cursor-pointer">
-                          <AlertCircle className="h-4 w-4 text-destructive mt-1" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">New Question</p>
-                            <p className="text-xs text-muted-foreground truncate">{question.content}</p>
-                            <p className="text-xs text-muted-foreground">Priority: {question.priority}</p>
-                          </div>
-                        </div>
-                      ))}
-                      
-                      {/* Upcoming Meetings */}
-                      {meetings?.filter(m => new Date(m.startsAt) > new Date()).slice(0, 2).map((meeting: any) => (
-                        <div key={meeting.id} className="flex items-start space-x-3 p-2 hover:bg-muted rounded-lg cursor-pointer">
-                          <Clock className="h-4 w-4 text-blue-600 mt-1" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">Upcoming Meeting</p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(meeting.startsAt).toLocaleDateString()} at {new Date(meeting.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  
-                  {totalNotifications > 0 && (
-                    <div className="pt-2 border-t">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full"
-                        onClick={() => setLocation('/questions')}
-                      >
-                        View All
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+            <NotificationsDropdown />
           </div>
         </div>
       </header>
@@ -326,11 +237,6 @@ export default function Header() {
             >
               <item.icon className="w-4 h-4" />
               <span>{item.name}</span>
-              {item.name === "Questions" && totalNotifications > 0 && (
-                <span className="bg-destructive text-destructive-foreground px-2 py-1 rounded-full text-xs animate-pulse">
-                  {totalNotifications}
-                </span>
-              )}
             </button>
           ))}
         </div>

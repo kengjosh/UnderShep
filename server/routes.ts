@@ -718,6 +718,36 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get notifications for current user
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const { getNotificationsForUser } = await import('./email-notifications');
+      const notifications = getNotificationsForUser(req.user!.id);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  // Mark notification as read
+  app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { markNotificationAsRead } = await import('./email-notifications');
+      const success = markNotificationAsRead(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      
+      res.json({ message: "Notification marked as read" });
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
   // Get community stats
   app.get("/api/communities/:id/stats", requireAuth, async (req, res) => {
     try {
