@@ -159,6 +159,78 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Create community (SuperAdmin only)
+  app.post("/api/communities", requireAuth, async (req, res) => {
+    try {
+      // Check if user has permission to create communities (SuperAdmin only)
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const isSuperAdmin = userMemberships.some(m => m.roles.includes('SuperAdmin'));
+      
+      if (!isSuperAdmin) {
+        return res.status(403).json({ 
+          message: "Only SuperAdmins can create communities" 
+        });
+      }
+
+      // Validate input data
+      const validated = {
+        institutionId: 'default', // Use default institution for now
+        name: req.body.name,
+        description: req.body.description || null,
+        isPrivate: req.body.isPrivate !== false, // Default to private
+        isProgressLocked: false
+      };
+
+      // Basic validation
+      if (!validated.name || validated.name.trim().length === 0) {
+        return res.status(400).json({ 
+          message: "Community name is required" 
+        });
+      }
+
+      if (validated.name.length > 100) {
+        return res.status(400).json({ 
+          message: "Community name must be 100 characters or less" 
+        });
+      }
+
+      // Create the community
+      const community = await storage.createCommunity(validated);
+      
+      // Automatically make the creator a CommunityModerator
+      await storage.createMembership({
+        userId: req.user!.id,
+        communityId: community.id,
+        roles: ['CommunityModerator'],
+        subgroupId: null
+      });
+
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: community.id,
+        entity: "community",
+        entityId: community.id,
+        action: "create",
+        diff: validated,
+      });
+
+      res.status(201).json(community);
+    } catch (error: any) {
+      console.error("Community creation error:", error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ 
+          message: "Invalid input data",
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ 
+        message: "Failed to create community",
+        error: error.message 
+      });
+    }
+  });
+
   // Join community with invite code
   app.post("/api/communities/join", requireAuth, async (req, res) => {
     try {

@@ -346,16 +346,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {
-    const insertData: InsertMembership = {
-      userId: insertMembership.userId,
-      communityId: insertMembership.communityId,
-      roles: Array.isArray(insertMembership.roles) ? insertMembership.roles : ['Member'],
-      subgroupId: insertMembership.subgroupId || null
-    };
-    
     const [membership] = await db
       .insert(memberships)
-      .values(insertData)
+      .values({
+        userId: insertMembership.userId,
+        communityId: insertMembership.communityId,
+        roles: insertMembership.roles || ['Member'],
+        subgroupId: insertMembership.subgroupId || null
+      })
       .returning();
     return membership;
   }
