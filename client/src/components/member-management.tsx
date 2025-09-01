@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserCheck, Download, Upload, AlertCircle, Trash2 } from "lucide-react";
@@ -17,6 +19,97 @@ const roleOptions = [
   { value: "InstitutionAdmin", label: "Institution Admin", description: "Manages multiple communities" },
   { value: "SuperAdmin", label: "Super Admin", description: "System-wide administration" }
 ];
+
+// Multi-role selector component
+function MultiRoleSelector({ member, onRolesChange, disabled }: {
+  member: any;
+  onRolesChange: (roles: string[]) => void;
+  disabled?: boolean;
+}) {
+  const [selectedRoles, setSelectedRoles] = useState<string[]>(member.roles || [member.role] || ['Member']);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleRoleToggle = (roleValue: string, checked: boolean) => {
+    let newRoles;
+    if (checked) {
+      newRoles = [...selectedRoles, roleValue];
+    } else {
+      newRoles = selectedRoles.filter(r => r !== roleValue);
+    }
+    
+    // Ensure at least one role is always selected
+    if (newRoles.length === 0) {
+      newRoles = ['Member'];
+    }
+    
+    setSelectedRoles(newRoles);
+  };
+
+  const applyChanges = () => {
+    onRolesChange(selectedRoles);
+    setIsOpen(false);
+  };
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <Button 
+          variant="outline" 
+          disabled={disabled}
+          className="w-48 justify-start text-left"
+          data-testid={`button-edit-roles-${member.id}`}
+        >
+          Edit Roles ({selectedRoles.length})
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80">
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-medium mb-3">Assign Roles</h4>
+            <div className="space-y-3">
+              {roleOptions.map((role) => (
+                <div key={role.value} className="flex items-start space-x-3">
+                  <Checkbox
+                    id={`role-${member.id}-${role.value}`}
+                    checked={selectedRoles.includes(role.value)}
+                    onCheckedChange={(checked) => handleRoleToggle(role.value, checked as boolean)}
+                    data-testid={`checkbox-role-${role.value}-${member.id}`}
+                  />
+                  <div className="flex-1">
+                    <label 
+                      htmlFor={`role-${member.id}-${role.value}`}
+                      className="text-sm font-medium leading-none cursor-pointer"
+                    >
+                      {role.label}
+                    </label>
+                    <p className="text-xs text-muted-foreground">{role.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-end space-x-2 pt-2 border-t">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setIsOpen(false)}
+              data-testid="button-cancel-roles"
+            >
+              Cancel
+            </Button>
+            <Button 
+              size="sm" 
+              onClick={applyChanges}
+              data-testid="button-apply-roles"
+            >
+              Apply Changes
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function MemberManagement() {
   const { user } = useAuth();
@@ -31,21 +124,25 @@ export default function MemberManagement() {
 
   // Update role mutation
   const updateRoleMutation = useMutation({
-    mutationFn: async ({ userId, newRole }: { userId: string; newRole: string }) => {
-      const res = await apiRequest("PATCH", `/api/users/${userId}/role`, { roles: [newRole] });
+    mutationFn: async ({ userId, newRoles }: { userId: string; newRoles: string[] }) => {
+      const res = await apiRequest("PATCH", `/api/users/${userId}/role`, { roles: newRoles });
       return await res.json();
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
       toast({
         title: "Role Updated",
-        description: `Successfully updated role to ${variables.newRole}`,
+        description: `Successfully updated roles to ${variables.newRoles.join(', ')}`,
       });
     },
     onError: (error: any) => {
+      const errorMessage = error.status === 403 ? 
+        "You don't have permission to modify this user's roles" :
+        error.message || "Please try again";
+      
       toast({
-        title: "Failed to Update Role", 
-        description: error.message || "Please try again",
+        title: "Failed to Update Roles", 
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -267,37 +364,36 @@ export default function MemberManagement() {
                     <div className="text-sm text-muted-foreground">
                       {member.subgroupId ? `Subgroup: ${member.subgroupId.slice(0, 8)}...` : 'No subgroup'}
                     </div>
-                    <Badge 
-                      variant={member.role === 'Member' ? 'secondary' : 'default'}
-                      className={
-                        member.role === 'SuperAdmin' ? 'bg-red-100 text-red-800' :
-                        member.role === 'InstitutionAdmin' ? 'bg-purple-100 text-purple-800' :
-                        member.role === 'CommunityModerator' ? 'bg-blue-100 text-blue-800' :
-                        member.role === 'Commander' ? 'bg-green-100 text-green-800' :
-                        'bg-gray-100 text-gray-800'
-                      }
-                    >
-                      {member.role}
-                    </Badge>
-                    <Select
-                      value={member.role}
-                      onValueChange={(newRole) => updateRoleMutation.mutate({ userId: member.id, newRole })}
-                      disabled={updateRoleMutation.isPending}
-                    >
-                      <SelectTrigger className="w-48" data-testid={`select-role-${member.id}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roleOptions.map((role) => (
-                          <SelectItem key={role.value} value={role.value}>
-                            <div>
-                              <div className="font-medium">{role.label}</div>
-                              <div className="text-xs text-muted-foreground">{role.description}</div>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex flex-wrap gap-1">
+                      {(member.roles || [member.role]).map((role: string, index: number) => (
+                        <Badge 
+                          key={index}
+                          variant={role === 'Member' ? 'secondary' : 'default'}
+                          className={
+                            role === 'SuperAdmin' ? 'bg-red-100 text-red-800' :
+                            role === 'InstitutionAdmin' ? 'bg-purple-100 text-purple-800' :
+                            role === 'CommunityModerator' ? 'bg-blue-100 text-blue-800' :
+                            role === 'Commander' ? 'bg-green-100 text-green-800' :
+                            'bg-gray-100 text-gray-800'
+                          }
+                        >
+                          {role}
+                        </Badge>
+                      ))}
+                    </div>
+                    {member.id === user?.id ? (
+                      <div className="w-48 text-center">
+                        <Badge variant="outline" className="text-xs">
+                          Cannot edit own roles
+                        </Badge>
+                      </div>
+                    ) : (
+                      <MultiRoleSelector 
+                        member={member}
+                        onRolesChange={(newRoles) => updateRoleMutation.mutate({ userId: member.id, newRoles })}
+                        disabled={updateRoleMutation.isPending}
+                      />
+                    )}
                     <Button
                       size="sm"
                       variant="destructive"
