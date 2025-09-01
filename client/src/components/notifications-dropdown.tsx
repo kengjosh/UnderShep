@@ -13,12 +13,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Bell, Check } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useLocation } from "wouter";
 
 interface Notification {
   id: string;
   toUserId: string;
   fromUserId: string;
-  type: 'question' | 'meeting' | 'answer';
+  type: 'question' | 'meeting' | 'answer' | 'question_answered';
   title: string;
   message: string;
   isRead: boolean;
@@ -27,6 +28,7 @@ interface Notification {
 
 export default function NotificationsDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const [, setLocation] = useLocation();
 
   // Get user notifications
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
@@ -52,11 +54,36 @@ export default function NotificationsDropdown() {
     markAsReadMutation.mutate(notificationId);
   };
 
+  const handleNotificationClick = (notification: Notification) => {
+    // Mark as read when clicked
+    if (!notification.isRead) {
+      markAsReadMutation.mutate(notification.id);
+    }
+    
+    // Close dropdown
+    setIsOpen(false);
+    
+    // Redirect based on notification type
+    switch (notification.type) {
+      case 'question':
+      case 'answer':
+      case 'question_answered':
+        setLocation('/questions');
+        break;
+      case 'meeting':
+        setLocation('/meetings');
+        break;
+      default:
+        break;
+    }
+  };
+
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'question': return '❓';
       case 'meeting': return '📅';
-      case 'answer': return '💬';
+      case 'answer':
+      case 'question_answered': return '💬';
       default: return '📢';
     }
   };
@@ -86,9 +113,22 @@ export default function NotificationsDropdown() {
         <DropdownMenuLabel className="flex items-center justify-between">
           <span>Notifications</span>
           {unreadCount > 0 && (
-            <Badge variant="secondary" data-testid="badge-unread-count">
-              {unreadCount} unread
-            </Badge>
+            <div className="flex items-center space-x-2">
+              <Badge variant="secondary" data-testid="badge-unread-count">
+                {unreadCount} unread
+              </Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  notifications.filter(n => !n.isRead).forEach(n => markAsReadMutation.mutate(n.id));
+                }}
+                className="h-6 text-xs"
+                data-testid="button-mark-all-read"
+              >
+                Mark all read
+              </Button>
+            </div>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -108,7 +148,8 @@ export default function NotificationsDropdown() {
               .map((notification) => (
                 <DropdownMenuItem
                   key={notification.id}
-                  className={`flex flex-col items-start p-3 ${!notification.isRead ? 'bg-muted/30' : ''}`}
+                  className={`flex flex-col items-start p-3 cursor-pointer hover:bg-muted/50 ${!notification.isRead ? 'bg-muted/30' : ''}`}
+                  onClick={() => handleNotificationClick(notification)}
                   data-testid={`notification-${notification.id}`}
                 >
                   <div className="flex items-center justify-between w-full">

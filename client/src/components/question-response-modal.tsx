@@ -102,8 +102,8 @@ export default function QuestionResponseModal({ question, isOpen, onClose }: Que
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/questions/received"] });
       
-      // Also mark question as in progress
-      updateQuestionStatusMutation.mutate('InProgress');
+      // Also mark question as meeting scheduled
+      updateQuestionStatusMutation.mutate('Meeting Scheduled');
       
       toast({
         title: "Meeting Scheduled",

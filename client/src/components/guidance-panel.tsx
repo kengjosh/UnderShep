@@ -45,10 +45,10 @@ export default function GuidancePanel() {
           ))}
         </div>
         
-        {guidancePanel?.contentMarkdown && (
+        {guidancePanel && typeof guidancePanel === 'object' && 'contentMarkdown' in guidancePanel && guidancePanel.contentMarkdown && (
           <div className="mt-4 pt-4 border-t border-border">
             <div className="prose prose-sm max-w-none">
-              <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown }} />
+              <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown as string }} />
             </div>
           </div>
         )}

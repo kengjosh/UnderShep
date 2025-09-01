@@ -12,6 +12,7 @@ import SimplifiedTracking from "@/components/simplified-tracking";
 import CommanderStats from "@/components/commander-stats";
 import { apiRequest } from "@/lib/queryClient";
 import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, ChevronDown, ChevronUp } from "lucide-react";
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [showAllMembers, setShowAllMembers] = useState(false);
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
@@ -55,17 +57,21 @@ export default function Dashboard() {
 
   // Set default selected user to current user
   useEffect(() => {
-    if (user && !selectedUserId) {
-      setSelectedUserId(user.id);
+    if (user && typeof user === 'object' && 'id' in user && user.id && !selectedUserId) {
+      setSelectedUserId(user.id as string);
     }
   }, [user, selectedUserId]);
 
   // Get selected user info
-  const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
-  const canEdit = selectedUserId === user?.id;
+  const selectedUser = (communityMembers && Array.isArray(communityMembers)) 
+    ? communityMembers.find((member: any) => member.id === selectedUserId) 
+    : null;
+  const canEdit = selectedUserId === (user && typeof user === 'object' && 'id' in user ? user.id : null);
   
   // Check if user is a commander
-  const userMembership = memberships?.find((m: any) => m.userId === user?.id);
+  const userMembership = (memberships && Array.isArray(memberships) && user && typeof user === 'object' && 'id' in user) 
+    ? memberships.find((m: any) => m.userId === user.id) 
+    : null;
   const isCommander = userMembership?.role === 'Commander';
   const isAdmin = userMembership?.role && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(userMembership.role);
 
@@ -119,9 +125,9 @@ export default function Dashboard() {
         <div className="bg-card border-b border-border px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-semibold">{canEdit ? 'Dashboard' : `${communityMembers?.find((m: any) => m.id === selectedUserId)?.displayName}'s Dashboard`}</h2>
+              <h2 className="text-2xl font-semibold">{canEdit ? 'Dashboard' : `${selectedUser?.displayName || 'Member'}'s Dashboard`}</h2>
               <p className="text-muted-foreground">
-                {canEdit ? 'Track your spiritual disciplines' : `Viewing ${communityMembers?.find((m: any) => m.id === selectedUserId)?.displayName}'s progress (read-only)`}
+                {canEdit ? 'Track your spiritual disciplines' : `Viewing ${selectedUser?.displayName || 'member'}'s progress (read-only)`}
               </p>
               {/* User Selector */}
               <div className="mt-3">
@@ -130,11 +136,11 @@ export default function Dashboard() {
                     <SelectValue placeholder="Select member to view..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {communityMembers?.map((member: any) => (
+                    {(communityMembers && Array.isArray(communityMembers)) ? communityMembers.map((member: any) => (
                       <SelectItem key={member.id} value={member.id}>
-                        {member.displayName} {member.id === user?.id && "(You)"}
+                        {member.displayName} {member.id === (user && typeof user === 'object' && 'id' in user ? user.id : null) && "(You)"}
                       </SelectItem>
-                    ))}
+                    )) : null}
                   </SelectContent>
                 </Select>
               </div>
@@ -182,7 +188,7 @@ export default function Dashboard() {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                     <TrendingUp className="w-6 h-6 mr-3 text-primary" />
-                    {canEdit ? 'My Discipline Targets & Expectations' : `${selectedUser?.displayName}'s Discipline Targets & Expectations`}
+                    {canEdit ? 'My Discipline Targets & Expectations' : `${selectedUser?.displayName || 'Member'}'s Discipline Targets & Expectations`}
                   </CardTitle>
                   <p className="text-sm text-muted-foreground mt-1">Individual goals and expectations from your imported data</p>
                 </CardHeader>
@@ -256,7 +262,7 @@ export default function Dashboard() {
             {/* Commander Stats View */}
             {isCommander && (
               <CommanderStats
-                userId={user?.id || ""}
+                userId={(user && typeof user === 'object' && 'id' in user ? user.id as string : '') || ""}
                 month={selectedMonth}
                 year={selectedYear}
               />
@@ -266,7 +272,7 @@ export default function Dashboard() {
             <SimplifiedTracking
               month={selectedMonth}
               year={selectedYear}
-              userId={selectedUserId || user?.id || ""}
+              userId={selectedUserId || (user && typeof user === 'object' && 'id' in user ? user.id as string : '') || ""}
               canEdit={canEdit}
               userName={selectedUser?.displayName}
             />
@@ -286,7 +292,12 @@ export default function Dashboard() {
                   <div className="space-y-3">
                     {questions && Array.isArray(questions) && questions.length > 0 ? (
                       questions.slice(0, 2).map((question: any) => (
-                        <div key={question.id} className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50">
+                        <div 
+                          key={question.id} 
+                          className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-muted/60"
+                          onClick={() => setLocation('/questions')}
+                          data-testid={`question-item-${question.id}`}
+                        >
                           <h3 className="font-semibold text-sm mb-2">{question.title}</h3>
                           <p className="text-sm text-muted-foreground line-clamp-2">{question.body}</p>
                           <div className="flex items-center justify-between mt-3">
@@ -322,7 +333,12 @@ export default function Dashboard() {
                   <div className="space-y-3">
                     {meetings && Array.isArray(meetings) && meetings.length > 0 ? (
                       meetings.slice(0, 2).map((meeting: any) => (
-                        <div key={meeting.id} className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50">
+                        <div 
+                          key={meeting.id} 
+                          className="p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50 cursor-pointer hover:shadow-md transition-all duration-200 hover:bg-muted/60"
+                          onClick={() => setLocation('/meetings')}
+                          data-testid={`meeting-item-${meeting.id}`}
+                        >
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-sm font-semibold">Meeting with Commander</span>
                             <span className="px-3 py-1 text-xs bg-green-100 text-green-800 rounded-full font-medium">
@@ -360,7 +376,7 @@ export default function Dashboard() {
                 </CardTitle>
                 <Badge variant="outline" className="text-sm">
                   <TrendingUp className="w-4 h-4 mr-1" />
-                  {communityMembers?.length || 0} Members
+                  {(communityMembers && Array.isArray(communityMembers) ? communityMembers.length : 0)} Members
                 </Badge>
               </CardHeader>
               <CardContent>
@@ -422,13 +438,14 @@ export default function Dashboard() {
         </div>
       </main>
 
-      <DayStatusModal 
-        isOpen={dayStatusModalOpen}
-        onClose={() => setDayStatusModalOpen(false)}
-        selectedDay={selectedDay}
-        selectedUserId={selectedUserId}
-        canEdit={canEdit}
-      />
+      {selectedDay && (
+        <DayStatusModal 
+          isOpen={dayStatusModalOpen}
+          onClose={() => setDayStatusModalOpen(false)}
+          discipline={selectedDay.discipline}
+          day={selectedDay.day}
+        />
+      )}
     </div>
   );
 }
