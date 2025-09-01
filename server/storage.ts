@@ -81,7 +81,7 @@ export interface IStorage {
   createMembership(membership: InsertMembership): Promise<Membership>;
   getUserMemberships(userId: string): Promise<Membership[]>;
   getCommunityMemberships(communityId: string): Promise<Membership[]>;
-  getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string }>>;
+  getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; roles: string[] }>>;
   getUserMembershipInCommunity(userId: string, communityId: string): Promise<Membership | undefined>;
   
   // Daily log methods
@@ -93,7 +93,7 @@ export interface IStorage {
   getUserDisciplineTargets(userId: string, communityId?: string): Promise<UserDisciplineTarget | undefined>;
   
   // Admin methods
-  updateUserRole(userId: string, role: string): Promise<Membership | undefined>;
+  updateUserRoles(userId: string, roles: string[]): Promise<Membership | undefined>;
   getExportData(): Promise<any>;
   
   // Question methods
@@ -301,7 +301,7 @@ export class DatabaseStorage implements IStorage {
         id: users.id,
         displayName: users.displayName,
         email: users.email,
-        role: memberships.role,
+        roles: memberships.roles,
         subgroupId: memberships.subgroupId,
       })
       .from(users)
@@ -345,9 +345,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {
+    const membershipData = {
+      userId: insertMembership.userId,
+      communityId: insertMembership.communityId,
+      roles: insertMembership.roles || ['Member'],
+      subgroupId: insertMembership.subgroupId || null
+    };
+    
     const [membership] = await db
       .insert(memberships)
-      .values(insertMembership)
+      .values(membershipData)
       .returning();
     return membership;
   }
@@ -358,7 +365,7 @@ export class DatabaseStorage implements IStorage {
         id: memberships.id,
         userId: memberships.userId,
         communityId: memberships.communityId,
-        role: memberships.role,
+        roles: memberships.roles,
         subgroupId: memberships.subgroupId,
         createdAt: memberships.createdAt,
         community: {
@@ -380,13 +387,13 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(memberships).where(eq(memberships.communityId, communityId));
   }
 
-  async getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; role: string; subgroupId?: string | null }>> {
+  async getCommunityMembers(communityId: string): Promise<Array<{ id: string; email: string; displayName: string; roles: string[]; subgroupId?: string | null }>> {
     const result = await db
       .select({
         id: users.id,
         email: users.email,
         displayName: users.displayName,
-        role: memberships.role,
+        roles: memberships.roles,
         subgroupId: memberships.subgroupId,
       })
       .from(memberships)
@@ -593,11 +600,11 @@ export class DatabaseStorage implements IStorage {
     return targets || undefined;
   }
 
-  async updateUserRole(userId: string, role: string): Promise<Membership | undefined> {
+  async updateUserRoles(userId: string, roles: string[]): Promise<Membership | undefined> {
     const [updated] = await db
       .update(memberships)
       .set({ 
-        role: role as any
+        roles: roles
       })
       .where(eq(memberships.userId, userId))
       .returning();
@@ -610,7 +617,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         displayName: users.displayName,
         email: users.email,
-        role: memberships.role,
+        roles: memberships.roles,
         bibleReading: userDisciplineTargets.bibleReading,
         fasting: userDisciplineTargets.fasting,
         morningIntimacy: userDisciplineTargets.morningIntimacy,
@@ -796,7 +803,7 @@ export class DatabaseStorage implements IStorage {
             await this.createMembership({
               userId: user.id,
               communityId: 'default',
-              role: 'Member'
+              roles: ['Member']
             });
           }
 

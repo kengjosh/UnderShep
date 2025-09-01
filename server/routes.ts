@@ -4,6 +4,11 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { z } from "zod";
 import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema, memberships } from "@shared/schema";
+
+// Helper function to check if user has any of the required roles
+function hasAnyRole(userRoles: string[], requiredRoles: string[]): boolean {
+  return userRoles.some(role => requiredRoles.includes(role));
+}
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 
@@ -73,7 +78,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check if user has admin role
       const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
-      if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -112,7 +117,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check if user has admin role
       const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
-      if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -238,7 +243,7 @@ export function registerRoutes(app: Express): Server {
       const membership = await storage.createMembership({
         userId: req.user!.id,
         communityId: communityId,
-        role: "Member"
+        roles: ["Member"]
       });
 
       res.json({ 
@@ -483,7 +488,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check if user is a commander
       const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!membership || !['Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'].includes(membership.role)) {
+      if (!membership || !hasAnyRole(membership.roles, ['Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'])) {
         return res.status(403).json({ message: "Only commanders can set availability" });
       }
 
@@ -510,7 +515,7 @@ export function registerRoutes(app: Express): Server {
       // Only allow users to view their own targets or if they're an admin/commander
       if (userId !== req.user!.id) {
         const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(membership.role)) {
+        if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
@@ -569,7 +574,7 @@ export function registerRoutes(app: Express): Server {
       // Only allow users to view their own logs or if they're an admin/commander
       if (userId !== req.user!.id) {
         const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(membership.role)) {
+        if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
@@ -593,18 +598,18 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check if user has admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
-      const { role } = req.body;
+      const { roles } = req.body;
       const validRoles = ['Member', 'Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'];
       
-      if (!validRoles.includes(role)) {
-        return res.status(400).json({ message: "Invalid role" });
+      if (!Array.isArray(roles) || !roles.every(role => validRoles.includes(role))) {
+        return res.status(400).json({ message: "Invalid roles" });
       }
 
-      const updated = await storage.updateUserRole(req.params.userId, role);
+      const updated = await storage.updateUserRoles(req.params.userId, roles);
       
       if (updated) {
         // Create audit log
@@ -614,7 +619,7 @@ export function registerRoutes(app: Express): Server {
           entity: "membership",
           entityId: updated.id,
           action: "update",
-          diff: { role: role },
+          diff: { roles: roles },
         });
         
         res.json(updated);
@@ -635,7 +640,7 @@ export function registerRoutes(app: Express): Server {
       // Check if user is the commander or has admin role
       if (req.user!.id !== commanderId) {
         const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
-        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+        if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
@@ -658,7 +663,7 @@ export function registerRoutes(app: Express): Server {
       // Check if user is the commander or has admin role
       if (req.user!.id !== commanderId) {
         const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
-        if (!membership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(membership.role)) {
+        if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
@@ -729,13 +734,13 @@ export function registerRoutes(app: Express): Server {
       const totalMembers = members.length;
       
       // Count commanders
-      const totalCommanders = members.filter(m => m.role === 'Commander').length;
+      const totalCommanders = members.filter(m => m.roles.includes('Commander')).length;
       
       // Count moderators
-      const totalModerators = members.filter(m => m.role === 'CommunityModerator').length;
+      const totalModerators = members.filter(m => m.roles.includes('CommunityModerator')).length;
       
       // Count admins
-      const totalAdmins = members.filter(m => ['SuperAdmin', 'InstitutionAdmin'].includes(m.role)).length;
+      const totalAdmins = members.filter(m => m.roles.some(role => ['SuperAdmin', 'InstitutionAdmin'].includes(role))).length;
       
       res.json({
         totalMembers,
@@ -754,7 +759,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -796,7 +801,7 @@ export function registerRoutes(app: Express): Server {
       
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -820,7 +825,7 @@ export function registerRoutes(app: Express): Server {
       
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -839,7 +844,7 @@ export function registerRoutes(app: Express): Server {
       
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -881,7 +886,7 @@ export function registerRoutes(app: Express): Server {
       
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, id);
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -945,7 +950,7 @@ export function registerRoutes(app: Express): Server {
       
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, communityId);
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -975,7 +980,7 @@ export function registerRoutes(app: Express): Server {
         entity: "membership",
         entityId: memberToRemove.id,
         action: "delete",
-        diff: { removed_user: userId, removed_role: memberToRemove.role },
+        diff: { removed_user: userId, removed_roles: memberToRemove.roles },
       });
 
       res.json({ message: "Member removed successfully" });
@@ -990,7 +995,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -1058,7 +1063,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 
@@ -1080,7 +1085,7 @@ export function registerRoutes(app: Express): Server {
     try {
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
-      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
 

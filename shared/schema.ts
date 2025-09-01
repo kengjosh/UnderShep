@@ -52,7 +52,7 @@ export const memberships = pgTable("memberships", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   communityId: varchar("community_id").notNull().references(() => communities.id),
-  role: roleEnum("role").default("Member").notNull(),
+  roles: json("roles").$type<string[]>().default(["Member"]).notNull(),
   subgroupId: varchar("subgroup_id").references(() => subgroups.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
