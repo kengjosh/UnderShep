@@ -236,18 +236,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Create community (SuperAdmin only)
+  // Create community (any authenticated user can create)
   app.post("/api/communities", requireAuth, async (req, res) => {
     try {
-      // Check if user has permission to create communities (SuperAdmin only)
-      const userMemberships = await storage.getUserMemberships(req.user!.id);
-      const isSuperAdmin = userMemberships.some(m => m.roles.includes('SuperAdmin'));
-      
-      if (!isSuperAdmin) {
-        return res.status(403).json({ 
-          message: "Only SuperAdmins can create communities" 
-        });
-      }
+      // Any authenticated user can create a community
+      // They will become the CommunityModerator of their new community
 
       // Validate input data
       const validated = {
@@ -274,7 +267,7 @@ export function registerRoutes(app: Express): Server {
       // Create the community
       const community = await storage.createCommunity(validated);
       
-      // Automatically make the creator a CommunityModerator
+      // Automatically make the creator a CommunityModerator (admin of this community)
       await storage.createMembership({
         userId: req.user!.id,
         communityId: community.id,
