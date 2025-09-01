@@ -18,14 +18,14 @@ export default function SubgroupManagement() {
   const { toast } = useToast();
 
   // Get subgroups
-  const { data: subgroups, isLoading: loadingSubgroups, error: subgroupsError } = useQuery({
+  const { data: subgroups, isLoading: loadingSubgroups, error: subgroupsError } = useQuery<any[]>({
     queryKey: ["/api/communities/default/subgroups"],
     retry: 1,
     staleTime: 0, // Don't use cached data
   });
 
   // Get community members
-  const { data: communityMembers, isLoading: loadingMembers } = useQuery({
+  const { data: communityMembers, isLoading: loadingMembers } = useQuery<any[]>({
     queryKey: ["/api/communities/default/members"],
   });
 
@@ -191,11 +191,21 @@ export default function SubgroupManagement() {
                       <SelectValue placeholder="Select commander" />
                     </SelectTrigger>
                     <SelectContent>
-                      {communityMembers?.filter((m: any) => m.role === 'Commander' || m.role === 'CommunityModerator' || m.role === 'InstitutionAdmin').map((member: any) => (
-                        <SelectItem key={member.id} value={member.id}>
-                          {member.displayName} ({member.role})
-                        </SelectItem>
-                      ))}
+                      {communityMembers?.filter((m: any) => {
+                        const memberRoles = m.roles || [m.role] || [];
+                        return memberRoles.some((role: string) => ['Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'].includes(role));
+                      }).map((member: any) => {
+                        const memberRoles = member.roles || [member.role] || [];
+                        const displayRole = memberRoles.includes('SuperAdmin') ? 'SuperAdmin' :
+                                           memberRoles.includes('InstitutionAdmin') ? 'InstitutionAdmin' :
+                                           memberRoles.includes('CommunityModerator') ? 'CommunityModerator' :
+                                           memberRoles.includes('Commander') ? 'Commander' : 'Member';
+                        return (
+                          <SelectItem key={member.id} value={member.id}>
+                            {member.displayName} ({displayRole})
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 </div>
