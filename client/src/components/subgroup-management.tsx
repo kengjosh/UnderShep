@@ -11,7 +11,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Users, Shield, UserCheck } from "lucide-react";
+import { Users, Shield, UserCheck, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SubgroupManagement() {
@@ -73,12 +73,41 @@ export default function SubgroupManagement() {
     },
   });
 
+  // Delete subgroup mutation
+  const deleteSubgroupMutation = useMutation({
+    mutationFn: async (subgroupId: string) => {
+      const res = await apiRequest("DELETE", `/api/subgroups/${subgroupId}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      toast({
+        title: "Success",
+        description: "Subgroup deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete subgroup",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAssignMember = (userId: string, subgroupId: string | null) => {
     assignMemberMutation.mutate({ userId, subgroupId });
   };
 
   const handleUpdateCommander = (subgroupId: string, commanderId: string) => {
     updateCommanderMutation.mutate({ subgroupId, commanderId });
+  };
+
+  const handleDeleteSubgroup = (subgroupId: string) => {
+    if (confirm('Are you sure you want to delete this subgroup? All members will be unassigned.')) {
+      deleteSubgroupMutation.mutate(subgroupId);
+    }
   };
 
   const getCommanderName = (commanderId: string) => {
@@ -117,14 +146,8 @@ export default function SubgroupManagement() {
     );
   }
 
-  console.log("Subgroups data:", subgroups);
-  console.log("Community members data:", communityMembers);
-
   return (
     <div className="space-y-6">
-      <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
-        Debug: {subgroups ? `${subgroups.length} subgroups loaded` : 'No subgroups'} | {communityMembers ? `${communityMembers.length} members loaded` : 'No members'}
-      </div>
       
       {/* Subgroup List */}
       {subgroups && subgroups.length > 0 ? (
@@ -137,10 +160,21 @@ export default function SubgroupManagement() {
                     <Shield className="w-5 h-5 mr-2 text-primary" />
                     {subgroup.name}
                   </CardTitle>
-                  <Badge variant="outline" className="flex items-center">
-                    <Users className="w-3 h-3 mr-1" />
-                    {getSubgroupMembers(subgroup.id).length} members
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="flex items-center">
+                      <Users className="w-3 h-3 mr-1" />
+                      {getSubgroupMembers(subgroup.id).length} members
+                    </Badge>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeleteSubgroup(subgroup.id)}
+                      disabled={deleteSubgroupMutation.isPending}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">

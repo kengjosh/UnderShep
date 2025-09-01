@@ -16,6 +16,7 @@ import Subgroup from "@/pages/subgroup";
 import Reports from "@/pages/reports";
 import Admin from "@/pages/admin";
 import Profile from "@/pages/profile";
+import MySubgroup from "./components/my-subgroup";
 
 function Router() {
   return (
@@ -25,6 +26,7 @@ function Router() {
       <ProtectedRoute path="/questions" component={Questions} />
       <ProtectedRoute path="/meetings" component={Meetings} />
       <ProtectedRoute path="/subgroup" component={Subgroup} />
+      <ProtectedRoute path="/my-subgroup" component={MySubgroup} />
       <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/admin" component={Admin} />
       <ProtectedRoute path="/profile" component={Profile} />

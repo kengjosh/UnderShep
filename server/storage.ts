@@ -279,13 +279,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async assignMemberToSubgroup(userId: string, subgroupId: string | null): Promise<void> {
-    console.log(`Assigning user ${userId} to subgroup ${subgroupId}`);
-    const result = await db
+    await db
       .update(memberships)
       .set({ subgroupId })
-      .where(eq(memberships.userId, userId))
-      .returning();
-    console.log(`Assignment result:`, result);
+      .where(eq(memberships.userId, userId));
   }
 
   async getSubgroupMembers(subgroupId: string): Promise<any[]> {
@@ -300,6 +297,41 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .innerJoin(memberships, eq(memberships.userId, users.id))
       .where(eq(memberships.subgroupId, subgroupId));
+  }
+
+  async deleteSubgroup(subgroupId: string): Promise<void> {
+    // First, remove all members from the subgroup
+    await db
+      .update(memberships)
+      .set({ subgroupId: null })
+      .where(eq(memberships.subgroupId, subgroupId));
+    
+    // Then delete the subgroup
+    await db.delete(subgroups).where(eq(subgroups.id, subgroupId));
+  }
+
+  async getUserSubgroupInfo(userId: string): Promise<any> {
+    const result = await db
+      .select({
+        subgroup: {
+          id: subgroups.id,
+          name: subgroups.name,
+          commanderId: subgroups.commanderId,
+          createdAt: subgroups.createdAt,
+        },
+        commander: {
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        },
+      })
+      .from(memberships)
+      .leftJoin(subgroups, eq(memberships.subgroupId, subgroups.id))
+      .leftJoin(users, eq(subgroups.commanderId, users.id))
+      .where(eq(memberships.userId, userId))
+      .limit(1);
+
+    return result[0] || null;
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {

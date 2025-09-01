@@ -34,7 +34,7 @@ export default function Header() {
     { name: "My Tracking", href: "/tracking", icon: Calendar },
     { name: "Questions", href: "/questions", icon: MessageCircle },
     { name: "Meetings", href: "/meetings", icon: CalendarDays },
-    { name: "My Subgroup", href: "/subgroup", icon: Users },
+    { name: "My Subgroup", href: "/my-subgroup", icon: Users },
     { name: "Reports", href: "/reports", icon: BarChart },
     { name: "Admin", href: "/admin", icon: Settings },
   ];

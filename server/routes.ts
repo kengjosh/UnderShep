@@ -256,8 +256,6 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/communities/:id/members", requireAuth, async (req, res) => {
     try {
       const members = await storage.getCommunityMembers(req.params.id);
-      console.log(`Community ${req.params.id} has ${members.length} members, first few with subgroups:`, 
-        members.slice(0, 3).map(m => ({ name: m.displayName, subgroupId: m.subgroupId })));
       res.json(members);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch community members" });
@@ -712,9 +710,7 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/communities/:id/subgroups", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      console.log(`Fetching subgroups for community: ${id}`);
       const subgroups = await storage.getSubgroupsByCommunity(id);
-      console.log(`Found ${subgroups.length} subgroups:`, subgroups);
       res.json(subgroups);
     } catch (error) {
       console.error("Failed to fetch subgroups:", error);
@@ -752,8 +748,6 @@ export function registerRoutes(app: Express): Server {
       const { userId } = req.params;
       const { subgroupId } = req.body;
       
-      console.log(`API: Assigning user ${userId} to subgroup ${subgroupId}`);
-      
       // Check admin permissions
       const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
       if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
@@ -761,15 +755,40 @@ export function registerRoutes(app: Express): Server {
       }
 
       await storage.assignMemberToSubgroup(userId, subgroupId);
-      
-      // Verify the assignment worked
-      const updatedMembership = await storage.getUserMembershipInCommunity(userId, 'default');
-      console.log(`Verification: User ${userId} membership after assignment:`, updatedMembership);
-      
-      res.json({ message: "Member assigned to subgroup successfully", subgroupId: updatedMembership?.subgroupId });
+      res.json({ message: "Member assigned to subgroup successfully" });
     } catch (error) {
       console.error("Failed to assign member:", error);
       res.status(500).json({ message: "Failed to assign member to subgroup" });
+    }
+  });
+
+  // Delete subgroup
+  app.delete("/api/subgroups/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      await storage.deleteSubgroup(id);
+      res.json({ message: "Subgroup deleted successfully" });
+    } catch (error) {
+      console.error("Failed to delete subgroup:", error);
+      res.status(500).json({ message: "Failed to delete subgroup" });
+    }
+  });
+
+  // Get user's subgroup info
+  app.get("/api/user/subgroup", requireAuth, async (req, res) => {
+    try {
+      const subgroupInfo = await storage.getUserSubgroupInfo(req.user!.id);
+      res.json(subgroupInfo);
+    } catch (error) {
+      console.error("Failed to fetch user subgroup info:", error);
+      res.status(500).json({ message: "Failed to fetch subgroup info" });
     }
   });
 

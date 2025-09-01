@@ -22,6 +22,15 @@ export default function Admin() {
   const [communityDescription, setCommunityDescription] = useState("");
   const { toast } = useToast();
 
+  // Get current user membership to check permissions
+  const { data: memberships } = useQuery({
+    queryKey: ["/api/memberships"]
+  });
+
+  // Check if user can manage subgroups (admins and commanders)
+  const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
+  const canManageSubgroups = currentMembership && ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(currentMembership.role);
+
   // Get current community info
   const { data: community } = useQuery<any>({
     queryKey: ["/api/communities/info"],
@@ -279,7 +288,7 @@ export default function Admin() {
               <TabsTrigger value="members">Members</TabsTrigger>
               <TabsTrigger value="invites">Invite Codes</TabsTrigger>
               <TabsTrigger value="import">Data Import</TabsTrigger>
-              <TabsTrigger value="subgroups">Subgroups</TabsTrigger>
+              {canManageSubgroups && <TabsTrigger value="subgroups">Subgroups</TabsTrigger>}
               <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>
               <TabsTrigger value="reports">Reports</TabsTrigger>
             </TabsList>
