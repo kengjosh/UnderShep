@@ -429,9 +429,37 @@ export function registerRoutes(app: Express): Server {
       
       res.json(meetings);
     } catch (error) {
+      console.error("Error fetching meetings:", error);
       res.status(500).json({ message: "Failed to fetch meetings" });
     }
   });
+
+  // Commander availability routes (temporarily disabled until table exists)
+  // TODO: Re-enable after database migration
+  /*
+  app.post("/api/commander/availability", requireAuth, async (req, res) => {
+    try {
+      // Check if user is a commander
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!membership || !['Commander', 'CommunityModerator', 'InstitutionAdmin', 'SuperAdmin'].includes(membership.role)) {
+        return res.status(403).json({ message: "Only commanders can set availability" });
+      }
+
+      const { dayOfWeek, startTime, endTime } = req.body;
+      const availability = await storage.createCommanderAvailability({
+        commanderId: req.user!.id,
+        dayOfWeek,
+        startTime,
+        endTime,
+      });
+      
+      res.json(availability);
+    } catch (error) {
+      console.error("Error creating availability:", error);
+      res.status(500).json({ message: "Failed to create availability" });
+    }
+  });
+  */
 
   // Get user discipline targets
   app.get("/api/users/:userId/discipline-targets", requireAuth, async (req, res) => {

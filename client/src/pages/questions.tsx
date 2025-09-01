@@ -16,12 +16,12 @@ export default function Questions() {
   const isMobile = useIsMobile();
 
   // Get user's sent questions
-  const { data: sentQuestions, isLoading: loadingSent } = useQuery({
+  const { data: sentQuestions, isLoading: loadingSent } = useQuery<any[]>({
     queryKey: ["/api/questions"],
   });
 
   // Get received questions (if user is a commander)
-  const { data: receivedQuestions, isLoading: loadingReceived } = useQuery({
+  const { data: receivedQuestions, isLoading: loadingReceived } = useQuery<any[]>({
     queryKey: ["/api/questions", { type: "received" }],
   });
 

@@ -9,6 +9,7 @@ import {
   dailyLogs,
   questions,
   meetings,
+  commanderAvailability,
   disciplineTemplates,
   guidancePanels,
   userDisciplineTargets,
@@ -31,6 +32,8 @@ import {
   type InsertQuestion,
   type Meeting,
   type InsertMeeting,
+  type CommanderAvailability,
+  type InsertCommanderAvailability,
   type UserDisciplineTarget,
   type InsertUserDisciplineTarget,
   type InviteCode,
@@ -104,6 +107,13 @@ export interface IStorage {
   getMeetingsByCommander(commanderId: string): Promise<Meeting[]>;
   getMeetingsByMember(memberId: string): Promise<Meeting[]>;
   
+  // Commander availability methods (temporarily disabled until table exists)
+  // createCommanderAvailability(availability: InsertCommanderAvailability): Promise<CommanderAvailability>;
+  // getCommanderAvailability(commanderId: string): Promise<CommanderAvailability[]>;
+  // updateCommanderAvailability(id: string, updates: Partial<CommanderAvailability>): Promise<CommanderAvailability | undefined>;
+  // deleteCommanderAvailability(id: string): Promise<void>;
+  // getAvailableTimeSlots(commanderId: string, date: string): Promise<Array<{ start: string; end: string; }>>;
+  
   // Discipline template methods
   getDisciplineTemplatesByCommunity(communityId: string): Promise<any[]>;
   
@@ -111,7 +121,7 @@ export interface IStorage {
   getGuidancePanelByCommunity(communityId: string): Promise<any | undefined>;
   
   // Commander methods
-  getSubgroupMembers(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>>;
+  getMembersByCommander(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>>;
   getMemberStats(commanderId: string, month: number, year: number): Promise<Array<any>>;
   
   // Push notification methods
@@ -524,6 +534,9 @@ export class DatabaseStorage implements IStorage {
       .where(eq(meetings.memberId, memberId))
       .orderBy(desc(meetings.startsAt));
   }
+
+  // Commander availability methods temporarily disabled until table exists
+  // TODO: Re-enable after database migration
 
   async getDisciplineTemplatesByCommunity(communityId: string): Promise<any[]> {
     return await db
@@ -939,7 +952,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Commander methods
-  async getSubgroupMembers(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>> {
+  async getMembersByCommander(commanderId: string): Promise<Array<{ id: string; displayName: string; email: string }>> {
     const result = await db
       .select({
         id: users.id,
@@ -956,7 +969,7 @@ export class DatabaseStorage implements IStorage {
 
   async getMemberStats(commanderId: string, month: number, year: number): Promise<Array<any>> {
     // Get subgroup members
-    const members = await this.getSubgroupMembers(commanderId);
+    const members = await this.getMembersByCommander(commanderId);
     
     const memberStats = [];
     

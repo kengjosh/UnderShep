@@ -9,28 +9,48 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Shield, MessageSquare, Calendar, User } from "lucide-react";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { Users, Shield, MessageSquare, Calendar, User, CalendarIcon, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 export default function MySubgroup() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const [isQuestionDialogOpen, setIsQuestionDialogOpen] = useState(false);
   const [isMeetingDialogOpen, setIsMeetingDialogOpen] = useState(false);
   const [questionText, setQuestionText] = useState("");
   const [questionPriority, setQuestionPriority] = useState("medium");
   const [meetingTitle, setMeetingTitle] = useState("");
   const [meetingDescription, setMeetingDescription] = useState("");
-  const [meetingDate, setMeetingDate] = useState("");
+  const [meetingDate, setMeetingDate] = useState<Date | undefined>(undefined);
   const [meetingTime, setMeetingTime] = useState("");
 
   // Get user's subgroup info
-  const { data: subgroupInfo, isLoading } = useQuery({
+  const { data: subgroupInfo, isLoading } = useQuery<{
+    subgroup?: {
+      id: string;
+      name: string;
+      commanderId: string;
+      createdAt: string;
+    };
+    commander?: {
+      id: string;
+      displayName: string;
+      email: string;
+    };
+  }>({
     queryKey: ["/api/user/subgroup"],
   });
 
   // Submit question mutation
   const submitQuestionMutation = useMutation({
-    mutationFn: async (data: { text: string; priority: string; targetUserId: string }) => {
+    mutationFn: async (data: { title: string; body: string; priority: string; toCommanderId: string; communityId: string; subgroupId: string | null }) => {
       const res = await apiRequest("POST", "/api/questions", data);
       return await res.json();
     },
@@ -42,6 +62,11 @@ export default function MySubgroup() {
       toast({
         title: "Question Sent",
         description: "Your question has been sent to your commander.",
+        action: {
+          altText: "View in Questions",
+          label: "View Questions",
+          onClick: () => setLocation("/questions")
+        }
       });
     },
     onError: (error: any) => {
@@ -69,6 +94,11 @@ export default function MySubgroup() {
       toast({
         title: "Meeting Requested",
         description: "Your meeting request has been sent to your commander.",
+        action: {
+          altText: "View in Meetings",
+          label: "View Meetings",
+          onClick: () => setLocation("/meetings")
+        }
       });
     },
     onError: (error: any) => {
@@ -84,22 +114,30 @@ export default function MySubgroup() {
     if (!questionText.trim() || !subgroupInfo?.commander?.id) return;
     
     submitQuestionMutation.mutate({
-      text: questionText,
-      priority: questionPriority,
-      targetUserId: subgroupInfo.commander.id,
+      title: `Question from ${user?.displayName || 'Member'}`,
+      body: questionText,
+      priority: questionPriority.charAt(0).toUpperCase() + questionPriority.slice(1), // Capitalize first letter
+      toCommanderId: subgroupInfo.commander.id,
+      communityId: 'default',
+      subgroupId: subgroupInfo.subgroup?.id || null,
     });
   };
 
   const handleSubmitMeeting = () => {
     if (!meetingTitle.trim() || !meetingDate || !meetingTime || !subgroupInfo?.commander?.id) return;
     
-    const scheduledAt = new Date(`${meetingDate}T${meetingTime}`).toISOString();
+    const scheduledAt = new Date(`${format(meetingDate, 'yyyy-MM-dd')}T${meetingTime}`).toISOString();
+    const endsAt = new Date(new Date(scheduledAt).getTime() + 60 * 60 * 1000).toISOString(); // 1 hour meeting
     
     submitMeetingMutation.mutate({
-      title: meetingTitle,
-      description: meetingDescription,
-      scheduledAt,
-      attendeeId: subgroupInfo.commander.id,
+      communityId: 'default',
+      subgroupId: subgroupInfo.subgroup?.id || null,
+      memberId: user?.id || '', // Current user is the member requesting the meeting
+      commanderId: subgroupInfo.commander.id,
+      startsAt: scheduledAt,
+      endsAt: endsAt,
+      notes: `${meetingTitle}${meetingDescription ? ': ' + meetingDescription : ''}`,
+      location: 'TBD'
     });
   };
 
@@ -236,30 +274,68 @@ export default function MySubgroup() {
                       onChange={(e) => setMeetingDescription(e.target.value)}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     <div>
-                      <Label htmlFor="meetingDate">Preferred Date</Label>
-                      <Input
-                        id="meetingDate"
-                        type="date"
-                        value={meetingDate}
-                        onChange={(e) => setMeetingDate(e.target.value)}
-                      />
+                      <Label>Preferred Date</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full justify-start text-left font-normal",
+                              !meetingDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {meetingDate ? format(meetingDate, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <CalendarComponent
+                            mode="single"
+                            selected={meetingDate}
+                            onSelect={setMeetingDate}
+                            disabled={(date) =>
+                              date < new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
                     </div>
                     <div>
                       <Label htmlFor="meetingTime">Preferred Time</Label>
-                      <Input
-                        id="meetingTime"
-                        type="time"
-                        value={meetingTime}
-                        onChange={(e) => setMeetingTime(e.target.value)}
-                      />
+                      <Select value={meetingTime} onValueChange={setMeetingTime}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a time">
+                            <div className="flex items-center">
+                              <Clock className="mr-2 h-4 w-4" />
+                              {meetingTime || "Select time"}
+                            </div>
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="09:00">9:00 AM</SelectItem>
+                          <SelectItem value="10:00">10:00 AM</SelectItem>
+                          <SelectItem value="11:00">11:00 AM</SelectItem>
+                          <SelectItem value="14:00">2:00 PM</SelectItem>
+                          <SelectItem value="15:00">3:00 PM</SelectItem>
+                          <SelectItem value="16:00">4:00 PM</SelectItem>
+                          <SelectItem value="17:00">5:00 PM</SelectItem>
+                          <SelectItem value="18:00">6:00 PM</SelectItem>
+                          <SelectItem value="19:00">7:00 PM</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
+                  </div>
+                  <div className="bg-muted p-3 rounded-lg text-sm text-muted-foreground">
+                    💡 Your commander will receive this meeting request and can confirm or suggest alternative times.
                   </div>
                   <Button 
                     onClick={handleSubmitMeeting}
                     disabled={!meetingTitle.trim() || !meetingDate || !meetingTime || submitMeetingMutation.isPending}
                     className="w-full"
+                    data-testid="button-submit-meeting"
                   >
                     {submitMeetingMutation.isPending ? "Requesting..." : "Request Meeting"}
                   </Button>

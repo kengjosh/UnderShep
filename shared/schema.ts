@@ -151,6 +151,17 @@ export const meetings = pgTable("meetings", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Commander availability table
+export const commanderAvailability = pgTable("commander_availability", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  commanderId: varchar("commander_id").notNull().references(() => users.id),
+  dayOfWeek: integer("day_of_week").notNull(), // 0 = Sunday, 1 = Monday, etc.
+  startTime: text("start_time").notNull(), // Format: "09:00"
+  endTime: text("end_time").notNull(), // Format: "17:00"
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Audit logs table
 export const auditLogs = pgTable("audit_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -181,6 +192,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   receivedQuestions: many(questions, { relationName: "receivedQuestions" }),
   memberMeetings: many(meetings, { relationName: "memberMeetings" }),
   commanderMeetings: many(meetings, { relationName: "commanderMeetings" }),
+  availability: many(commanderAvailability),
   dailyLogs: many(dailyLogs),
   disciplineTargets: many(userDisciplineTargets),
   auditLogs: many(auditLogs),
@@ -275,6 +287,13 @@ export const meetingsRelations = relations(meetings, ({ one }) => ({
   }),
 }));
 
+export const commanderAvailabilityRelations = relations(commanderAvailability, ({ one }) => ({
+  commander: one(users, {
+    fields: [commanderAvailability.commanderId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas  
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -323,6 +342,11 @@ export const insertMeetingSchema = createInsertSchema(meetings).omit({
   createdAt: true,
 });
 
+export const insertCommanderAvailabilitySchema = createInsertSchema(commanderAvailability).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertUserDisciplineTargetsSchema = createInsertSchema(userDisciplineTargets).omit({
   id: true,
   createdAt: true,
@@ -351,6 +375,8 @@ export type Question = typeof questions.$inferSelect;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type Meeting = typeof meetings.$inferSelect;
 export type InsertMeeting = z.infer<typeof insertMeetingSchema>;
+export type CommanderAvailability = typeof commanderAvailability.$inferSelect;
+export type InsertCommanderAvailability = z.infer<typeof insertCommanderAvailabilitySchema>;
 export type UserDisciplineTarget = typeof userDisciplineTargets.$inferSelect;
 export type InsertUserDisciplineTarget = z.infer<typeof insertUserDisciplineTargetsSchema>;
 export type InviteCode = typeof inviteCodes.$inferSelect;
