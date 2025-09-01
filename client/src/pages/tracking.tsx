@@ -170,7 +170,7 @@ export default function Tracking() {
             </Card>
           ) : (
             <>
-              {/* Quick Daily Check-in */}
+              {/* Quick Daily Check-in - Available to all users */}
               {isCurrentMonth && (
                 <div>
                   <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
@@ -191,7 +191,7 @@ export default function Tracking() {
                 </div>
               )}
 
-              {/* Monthly Progress */}
+              {/* Monthly Progress - Available to all users */}
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xl font-semibold flex items-center gap-2">
