@@ -73,11 +73,19 @@ export default function AuthPage() {
   const claimMutation = useMutation({
     mutationFn: async (data: { email: string; password: string; displayName: string; importedUserId: string }) => {
       const res = await apiRequest('POST', '/api/claim', data);
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error);
+      }
       return await res.json();
     },
     onSuccess: (user) => {
       // The user should now be logged in automatically
       window.location.reload();
+    },
+    onError: (error) => {
+      console.error("Claim error:", error);
+      // The error will be displayed in the UI automatically by React Query
     },
   });
 

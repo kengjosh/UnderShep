@@ -27,6 +27,10 @@ export default function ClaimDataBanner() {
   const claimMutation = useMutation({
     mutationFn: async (importedUserId: string) => {
       const res = await apiRequest("POST", "/api/claim-user", { importedUserId });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to claim user data");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -35,6 +39,9 @@ export default function ClaimDataBanner() {
       queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
       setIsDialogOpen(false);
       setSelectedUserId(null);
+    },
+    onError: (error) => {
+      console.error("Claim data error:", error);
     },
   });
 
@@ -111,7 +118,12 @@ export default function ClaimDataBanner() {
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Failed to claim data. Please try again.
+                    <div>
+                      <p className="font-medium">Failed to claim data</p>
+                      <p className="text-sm mt-1">
+                        {claimMutation.error?.message || "An unexpected error occurred. Please try again or contact support."}
+                      </p>
+                    </div>
                   </AlertDescription>
                 </Alert>
               )}

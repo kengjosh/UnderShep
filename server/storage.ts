@@ -346,7 +346,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createMembership(insertMembership: InsertMembership): Promise<Membership> {
-    const membershipData = {
+    const insertData: InsertMembership = {
       userId: insertMembership.userId,
       communityId: insertMembership.communityId,
       roles: Array.isArray(insertMembership.roles) ? insertMembership.roles : ['Member'],
@@ -355,7 +355,7 @@ export class DatabaseStorage implements IStorage {
     
     const [membership] = await db
       .insert(memberships)
-      .values(membershipData)
+      .values(insertData)
       .returning();
     return membership;
   }
@@ -922,41 +922,46 @@ export class DatabaseStorage implements IStorage {
   }
 
   async claimImportedUser(realUserId: string, importedUserId: string): Promise<void> {
-    // Transfer all data from imported user to real user
-    await db.transaction(async (tx) => {
-      // Update daily logs
-      await tx
-        .update(dailyLogs)
-        .set({ userId: realUserId })
-        .where(eq(dailyLogs.userId, importedUserId));
+    try {
+      // Transfer all data from imported user to real user
+      await db.transaction(async (tx) => {
+        // Update daily logs
+        await tx
+          .update(dailyLogs)
+          .set({ userId: realUserId })
+          .where(eq(dailyLogs.userId, importedUserId));
 
-      // Update questions
-      await tx
-        .update(questions)
-        .set({ fromUserId: realUserId })
-        .where(eq(questions.fromUserId, importedUserId));
+        // Update questions
+        await tx
+          .update(questions)
+          .set({ fromUserId: realUserId })
+          .where(eq(questions.fromUserId, importedUserId));
 
-      // Update meetings
-      await tx
-        .update(meetings)
-        .set({ memberId: realUserId })
-        .where(eq(meetings.memberId, importedUserId));
+        // Update meetings
+        await tx
+          .update(meetings)
+          .set({ memberId: realUserId })
+          .where(eq(meetings.memberId, importedUserId));
 
-      // Update user discipline targets
-      await tx
-        .update(userDisciplineTargets)
-        .set({ userId: realUserId })
-        .where(eq(userDisciplineTargets.userId, importedUserId));
+        // Update user discipline targets
+        await tx
+          .update(userDisciplineTargets)
+          .set({ userId: realUserId })
+          .where(eq(userDisciplineTargets.userId, importedUserId));
 
-      // Update memberships
-      await tx
-        .update(memberships)
-        .set({ userId: realUserId })
-        .where(eq(memberships.userId, importedUserId));
+        // Update memberships
+        await tx
+          .update(memberships)
+          .set({ userId: realUserId })
+          .where(eq(memberships.userId, importedUserId));
 
-      // Delete the imported user
-      await tx.delete(users).where(eq(users.id, importedUserId));
-    });
+        // Delete the imported user
+        await tx.delete(users).where(eq(users.id, importedUserId));
+      });
+    } catch (error) {
+      console.error("Database transaction failed during claim:", error);
+      throw new Error(`Failed to claim user data: ${(error as Error).message}`);
+    }
   }
 
   // Commander methods
