@@ -923,6 +923,23 @@ export class DatabaseStorage implements IStorage {
 
   async claimImportedUser(realUserId: string, importedUserId: string): Promise<void> {
     try {
+      // Check if this would create duplicates
+      const existingMembership = await db
+        .select()
+        .from(memberships)
+        .where(eq(memberships.userId, realUserId))
+        .limit(1);
+
+      const importedMembership = await db
+        .select()
+        .from(memberships)
+        .where(eq(memberships.userId, importedUserId))
+        .limit(1);
+
+      if (existingMembership.length > 0 && importedMembership.length > 0) {
+        console.warn(`User ${realUserId} already has membership, but trying to claim membership from ${importedUserId}. Skipping membership transfer to avoid duplication.`);
+      }
+
       // Transfer all data from imported user to real user
       await db.transaction(async (tx) => {
         // Update daily logs
@@ -949,11 +966,18 @@ export class DatabaseStorage implements IStorage {
           .set({ userId: realUserId })
           .where(eq(userDisciplineTargets.userId, importedUserId));
 
-        // Update memberships
-        await tx
-          .update(memberships)
-          .set({ userId: realUserId })
-          .where(eq(memberships.userId, importedUserId));
+        // Only transfer memberships if the real user doesn't already have one
+        if (existingMembership.length === 0) {
+          await tx
+            .update(memberships)
+            .set({ userId: realUserId })
+            .where(eq(memberships.userId, importedUserId));
+        } else {
+          // Delete the imported user's membership since real user already has one
+          await tx
+            .delete(memberships)
+            .where(eq(memberships.userId, importedUserId));
+        }
 
         // Delete the imported user
         await tx.delete(users).where(eq(users.id, importedUserId));
