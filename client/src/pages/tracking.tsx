@@ -227,10 +227,23 @@ export default function Tracking() {
                   </CardHeader>
                   <CardContent className="pt-0">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                      {Object.entries(disciplineTargets).filter(([key, value]) => 
-                        key !== 'id' && key !== 'userId' && key !== 'communityId' && 
-                        key !== 'createdAt' && key !== 'updatedAt' && value
-                      ).map(([discipline, target], index) => {
+                      {Object.entries(disciplineTargets).filter(([key, value]) => {
+                        // Skip system fields
+                        if (['id', 'userId', 'communityId', 'createdAt', 'updatedAt'].includes(key) || !value) {
+                          return false;
+                        }
+                        
+                        // For monthly completion goals, only show if viewing current month AND they're checked
+                        const isCurrentMonth = selectedMonth === new Date().getMonth() + 1 && selectedYear === new Date().getFullYear();
+                        const monthlyCompletionGoals = ['monthlyRetreat', 'prayerWalk', 'evangelism', 'completionOfNewTestament', 'silenceHour'];
+                        
+                        if (monthlyCompletionGoals.includes(key)) {
+                          return isCurrentMonth && value === 'Yes';
+                        }
+                        
+                        // For discipline targets (admin-set values), always show if they exist
+                        return true;
+                      }).map(([discipline, target], index) => {
                         const displayName = discipline.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
                         let parsedTarget = target;
                         try {
@@ -291,13 +304,15 @@ export default function Tracking() {
                 </Card>
               )}
 
-              {/* Monthly Completion Goals - Available to all users */}
-              <MonthlyCompletionGoals
-                month={selectedMonth}
-                year={selectedYear}
-                userId={selectedUserId || user?.id || ""}
-                canEdit={canEdit}
-              />
+              {/* Monthly Completion Goals - Only when viewing own account */}
+              {(!selectedUserId || selectedUserId === user?.id) && (
+                <MonthlyCompletionGoals
+                  month={selectedMonth}
+                  year={selectedYear}
+                  userId={selectedUserId || user?.id || ""}
+                  canEdit={canEdit}
+                />
+              )}
 
               {/* Update Monthly Plan - Only for Admins */}
               {isAdmin && (
