@@ -14,23 +14,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCommunityContext } from "@/hooks/use-community-context";
 import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail, ChevronDown, Lock, Unlock } from "lucide-react";
 
 // Calendar Lock Management Component
 function CalendarLockManagement() {
   const { toast } = useToast();
+  const { currentCommunity, isAdmin } = useCommunityContext();
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [lockReason, setLockReason] = useState<string>("");
   
-  // Get user memberships to find the community
-  const { data: memberships } = useQuery<any[]>({
-    queryKey: ["/api/memberships"],
-  });
-  
-  // Get the current community from memberships
-  const currentMembership = memberships?.[0]; // Assuming user has at least one membership
-  const communityId = currentMembership?.communityId;
+  const communityId = currentCommunity?.id;
 
   // Fetch calendar locks for this community
   const { data: calendarLocks, isLoading } = useQuery({
@@ -495,18 +490,11 @@ export default function Admin() {
   const [communityName, setCommunityName] = useState("");
   const [communityDescription, setCommunityDescription] = useState("");
   const { toast } = useToast();
+  const { currentCommunity, currentRoles, isAdmin, isCommander } = useCommunityContext();
 
-  // Get current user membership to check permissions
-  const { data: memberships } = useQuery({
-    queryKey: ["/api/memberships"]
-  });
-
-  // Check user permissions
-  const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
-  const userRoles = currentMembership?.roles || [];
-  const isSuperAdmin = userRoles.includes('SuperAdmin');
-  const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
-  const canManageSubgroups = currentMembership && userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(role));
+  // Check user permissions - isolated to current community only
+  const isSuperAdmin = currentRoles.includes('SuperAdmin');
+  const canManageSubgroups = isCommander;
   
   // Restrict access: non-admins only see overview tab
   const allowedTabs = isSuperAdmin ? 
@@ -515,19 +503,16 @@ export default function Admin() {
     ['overview', 'community', 'members', 'invites', 'import', 'guidance', 'calendar-locks', 'reports'] :
     ['overview']; // Non-admins only see overview
 
-  // Get current community info
-  const { data: community } = useQuery<any>({
-    queryKey: ["/api/communities/info"],
-  });
-
   // Get stats for the community settings display
   const { data: stats } = useQuery({
-    queryKey: ["/api/communities/default/stats"]
+    queryKey: ["/api/communities", currentCommunity?.id, "stats"],
+    enabled: !!currentCommunity?.id
   });
 
   // Get community members
   const { data: communityMembers } = useQuery({
-    queryKey: ["/api/communities/default/members"]
+    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    enabled: !!currentCommunity?.id
   });
 
   // Get questions
@@ -538,12 +523,13 @@ export default function Admin() {
   // Update community mutation
   const updateCommunityMutation = useMutation({
     mutationFn: async (data: { name: string; description: string }) => {
-      const res = await apiRequest("PUT", "/api/communities/default", data);
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("PUT", `/api/communities/${currentCommunity.id}`, data);
       return await res.json();
     },
     onSuccess: () => {
       // Invalidate all relevant queries
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/info"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "info"] });
       queryClient.invalidateQueries({ queryKey: ["/api/memberships"] });
       queryClient.invalidateQueries({ queryKey: ["/api/communities"] });
       setIsEditingCommunity(false);
@@ -562,8 +548,8 @@ export default function Admin() {
   });
 
   const handleEditCommunity = () => {
-    setCommunityName(community?.name || "Default Community");
-    setCommunityDescription(community?.description || "");
+    setCommunityName(currentCommunity?.name || "Default Community");
+    setCommunityDescription(currentCommunity?.description || "");
     setIsEditingCommunity(true);
   };
 
@@ -865,19 +851,19 @@ export default function Admin() {
                       <div>
                         <Label className="text-sm font-medium">Community Name</Label>
                         <p className="text-lg font-semibold" data-testid="text-community-name">
-                          {community?.name || "Default Community"}
+                          {currentCommunity?.name || "Default Community"}
                         </p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium">Description</Label>
                         <p className="text-muted-foreground" data-testid="text-community-description">
-                          {community?.description || "A faith-based accountability community for spiritual growth and discipline tracking."}
+                          {currentCommunity?.description || "A faith-based accountability community for spiritual growth and discipline tracking."}
                         </p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium">Community ID</Label>
                         <p className="text-sm text-muted-foreground font-mono">
-                          {community?.id || "default"}
+                          {currentCommunity?.id || "loading..."}
                         </p>
                       </div>
                     </div>
@@ -886,7 +872,7 @@ export default function Admin() {
                       <div>
                         <Label className="text-sm font-medium">Created</Label>
                         <p className="text-muted-foreground">
-                          {community?.createdAt ? new Date(community.createdAt).toLocaleDateString() : "Unknown"}
+                          {currentCommunity?.createdAt ? new Date(currentCommunity.createdAt).toLocaleDateString() : "Unknown"}
                         </p>
                       </div>
                       <div>

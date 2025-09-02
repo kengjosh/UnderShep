@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar, Target, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, Lock, AlertTriangle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 const dailyDisciplines = [
   { key: "bibleReading", label: "Bible Reading", icon: "📖" },
@@ -24,20 +25,17 @@ export default function Tracking() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [showTargetsModal, setShowTargetsModal] = useState(false);
+  const { currentCommunity, isAdmin, isCommander } = useCommunityContext();
 
   // Get current user data
   const { data: user } = useQuery<any>({
     queryKey: ["/api/user"],
   });
 
-  // Get community members
+  // Get community members for current community only
   const { data: communityMembers } = useQuery<any[]>({
-    queryKey: ["/api/communities/default/members"],
-  });
-
-  // Get user memberships to check roles
-  const { data: memberships } = useQuery<any[]>({
-    queryKey: ["/api/memberships"],
+    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    enabled: !!currentCommunity?.id,
   });
 
   // Get user discipline targets
@@ -46,19 +44,22 @@ export default function Tracking() {
     enabled: !!selectedUserId
   });
 
-  // Get calendar locks
+  // Get calendar locks for current community
   const { data: calendarLocks } = useQuery({
-    queryKey: ["/api/communities/default/calendar-locks"],
+    queryKey: ["/api/communities", currentCommunity?.id, "calendar-locks"],
+    enabled: !!currentCommunity?.id,
   });
 
-  // Get daily log data
+  // Get daily log data for current community
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities/default/daily-log", selectedMonth, selectedYear, selectedUserId],
+    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", selectedMonth, selectedYear, selectedUserId],
     queryFn: async () => {
+      if (!currentCommunity?.id) return null;
       const userIdParam = selectedUserId ? `&userId=${selectedUserId}` : '';
-      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${selectedMonth}&year=${selectedYear}${userIdParam}`);
+      const res = await apiRequest("GET", `/api/communities/${currentCommunity.id}/daily-log?month=${selectedMonth}&year=${selectedYear}${userIdParam}`);
       return await res.json();
     },
+    enabled: !!currentCommunity?.id,
   });
 
 
@@ -72,10 +73,7 @@ export default function Tracking() {
   // Get selected user info
   const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
   
-  // Check if current user is admin
-  const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
-  const userRoles = currentMembership?.roles || [];
-  const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
+  // Admin status comes from community context (already isolated per community)
   
   // Check if current month is locked
   const isMonthLocked = calendarLocks?.some((lock: any) => 
