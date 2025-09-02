@@ -31,6 +31,9 @@ export default function GuidancePanel() {
     }
   ];
 
+  // Check if community has custom guidelines
+  const hasCustomGuidelines = guidancePanel && typeof guidancePanel === 'object' && 'contentMarkdown' in guidancePanel && guidancePanel.contentMarkdown && guidancePanel.contentMarkdown.trim() !== '';
+
   return (
     <Card>
       <CardHeader>
@@ -40,20 +43,20 @@ export default function GuidancePanel() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid md:grid-cols-2 gap-4 text-sm">
-          {defaultGuidance.map((item, index) => (
-            <div key={index}>
-              <h4 className="font-medium text-primary mb-2">{item.title}</h4>
-              <p className="text-muted-foreground">{item.content}</p>
-            </div>
-          ))}
-        </div>
-        
-        {guidancePanel && typeof guidancePanel === 'object' && 'contentMarkdown' in guidancePanel && guidancePanel.contentMarkdown && (
-          <div className="mt-4 pt-4 border-t border-border">
-            <div className="prose prose-sm max-w-none">
-              <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown as string }} />
-            </div>
+        {hasCustomGuidelines ? (
+          // Show custom community guidelines
+          <div className="prose prose-sm max-w-none">
+            <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown as string }} />
+          </div>
+        ) : (
+          // Show default guidelines only if no custom guidelines exist
+          <div className="grid md:grid-cols-2 gap-4 text-sm">
+            {defaultGuidance.map((item, index) => (
+              <div key={index}>
+                <h4 className="font-medium text-primary mb-2">{item.title}</h4>
+                <p className="text-muted-foreground">{item.content}</p>
+              </div>
+            ))}
           </div>
         )}
       </CardContent>
