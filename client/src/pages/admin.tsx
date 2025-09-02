@@ -23,22 +23,28 @@ function CalendarLockManagement() {
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [lockReason, setLockReason] = useState<string>("");
   
-  // Get current community info
-  const { data: community } = useQuery<any>({
-    queryKey: ["/api/communities/info"],
-    retry: false
+  // Get user memberships to find the community
+  const { data: memberships } = useQuery<any[]>({
+    queryKey: ["/api/memberships"],
   });
+  
+  // Get the current community from memberships
+  const currentMembership = memberships?.[0]; // Assuming user has at least one membership
+  const communityId = currentMembership?.communityId;
 
   // Fetch calendar locks for this community
   const { data: calendarLocks, isLoading } = useQuery({
-    queryKey: ["/api/communities", community?.id, "calendar-locks"],
-    enabled: !!community?.id,
+    queryKey: ["/api/communities", communityId, "calendar-locks"],
+    enabled: !!communityId,
   });
 
   // Lock/unlock mutation
   const lockMutation = useMutation({
     mutationFn: async ({ month, year, isLocked, reason }: { month: number; year: number; isLocked: boolean; reason?: string }) => {
-      const res = await apiRequest("POST", `/api/communities/${community.id}/calendar-locks`, {
+      if (!communityId) {
+        throw new Error("Community not found");
+      }
+      const res = await apiRequest("POST", `/api/communities/${communityId}/calendar-locks`, {
         month,
         year,
         isLocked,
@@ -47,7 +53,7 @@ function CalendarLockManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", community?.id, "calendar-locks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", communityId, "calendar-locks"] });
       toast({
         title: "Calendar Lock Updated",
         description: "The calendar lock has been updated successfully.",
@@ -66,11 +72,14 @@ function CalendarLockManagement() {
   // Delete lock mutation
   const deleteLockMutation = useMutation({
     mutationFn: async (lockId: string) => {
-      const res = await apiRequest("DELETE", `/api/communities/${community.id}/calendar-locks/${lockId}`);
+      if (!communityId) {
+        throw new Error("Community not found");
+      }
+      const res = await apiRequest("DELETE", `/api/communities/${communityId}/calendar-locks/${lockId}`);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", community?.id, "calendar-locks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", communityId, "calendar-locks"] });
       toast({
         title: "Calendar Lock Removed",
         description: "The calendar lock has been removed successfully.",
@@ -120,6 +129,17 @@ function CalendarLockManagement() {
       lock.month === month && lock.year === year && lock.isLocked
     );
   };
+
+  if (!communityId) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading community information...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return <div>Loading calendar locks...</div>;
