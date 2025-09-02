@@ -131,6 +131,7 @@ export interface IStorage {
   getMemberApplicationsByCommunity(communityId: string): Promise<MemberApplication[]>;
   updateMemberApplicationStatus(id: string, status: 'Approved' | 'Rejected', reviewedByUserId: string, reviewNotes?: string): Promise<MemberApplication | undefined>;
   getMemberApplication(id: string): Promise<MemberApplication | undefined>;
+  deleteMemberApplication(id: string): Promise<void>;
   createGuidancePanel(panel: any): Promise<any>;
   updateGuidancePanel(id: string, updates: any): Promise<any>;
   
@@ -1236,6 +1237,12 @@ export class DatabaseStorage implements IStorage {
       .from(memberApplications)
       .where(eq(memberApplications.id, id));
     return application || undefined;
+  }
+
+  async deleteMemberApplication(id: string): Promise<void> {
+    await db
+      .delete(memberApplications)
+      .where(eq(memberApplications.id, id));
   }
 
 }

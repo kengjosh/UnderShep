@@ -1423,8 +1423,58 @@ export function registerRoutes(app: Express): Server {
       if (!updatedApplication) {
         return res.status(404).json({ message: "Application not found" });
       }
-      
-      res.json(updatedApplication);
+
+      // If approved, automatically create community membership and remove from queue
+      if (validated.status === 'Approved') {
+        try {
+          // Create a new user account for the applicant
+          const newUser = await storage.createUser({
+            email: updatedApplication.email,
+            displayName: updatedApplication.name,
+            passwordHash: '' // Will need to set password via password reset
+          });
+
+          // Create community membership
+          await storage.createMembership({
+            userId: newUser.id,
+            communityId: 'default', // Using default community for now
+            roles: ['Member']
+          });
+
+          // Remove the application from the queue since it's been processed
+          await storage.deleteMemberApplication(req.params.id);
+
+          // Create audit log for the new member
+          await storage.createAuditLog({
+            actorId: req.user!.id,
+            communityId: 'default',
+            entity: "membership", 
+            entityId: newUser.id,
+            action: "create",
+            diff: { 
+              reason: "Approved application",
+              applicantName: updatedApplication.name,
+              applicantEmail: updatedApplication.email
+            }
+          });
+
+          res.json({ 
+            message: "Application approved and member added to community",
+            newMemberId: newUser.id,
+            memberName: updatedApplication.name
+          });
+        } catch (membershipError) {
+          console.error("Failed to create membership for approved application:", membershipError);
+          // Still return success for the approval, but note the membership issue
+          res.json({
+            ...updatedApplication,
+            warning: "Application approved but failed to create membership automatically"
+          });
+        }
+      } else {
+        // For rejected applications, just return the updated application
+        res.json(updatedApplication);
+      }
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: error.errors[0].message });
