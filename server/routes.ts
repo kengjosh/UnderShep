@@ -1431,7 +1431,7 @@ export function registerRoutes(app: Express): Server {
           const newUser = await storage.createUser({
             email: updatedApplication.email,
             displayName: updatedApplication.name,
-            passwordHash: '' // Will need to set password via password reset
+            password: 'temp-password-123' // Will need to set password via password reset
           });
 
           // Create community membership
