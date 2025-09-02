@@ -14,7 +14,232 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail, ChevronDown } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail, ChevronDown, Lock, Unlock } from "lucide-react";
+
+// Calendar Lock Management Component
+function CalendarLockManagement() {
+  const { toast } = useToast();
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [lockReason, setLockReason] = useState<string>("");
+  
+  // Get current community info
+  const { data: community } = useQuery<any>({
+    queryKey: ["/api/communities/info"],
+    retry: false
+  });
+
+  // Fetch calendar locks for this community
+  const { data: calendarLocks, isLoading } = useQuery({
+    queryKey: ["/api/communities", community?.id, "calendar-locks"],
+    enabled: !!community?.id,
+  });
+
+  // Lock/unlock mutation
+  const lockMutation = useMutation({
+    mutationFn: async ({ month, year, isLocked, reason }: { month: number; year: number; isLocked: boolean; reason?: string }) => {
+      const res = await apiRequest("POST", `/api/communities/${community.id}/calendar-locks`, {
+        month,
+        year,
+        isLocked,
+        reason
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", community?.id, "calendar-locks"] });
+      toast({
+        title: "Calendar Lock Updated",
+        description: "The calendar lock has been updated successfully.",
+      });
+      setLockReason("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Update Lock",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete lock mutation
+  const deleteLockMutation = useMutation({
+    mutationFn: async (lockId: string) => {
+      const res = await apiRequest("DELETE", `/api/communities/${community.id}/calendar-locks/${lockId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", community?.id, "calendar-locks"] });
+      toast({
+        title: "Calendar Lock Removed",
+        description: "The calendar lock has been removed successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Remove Lock",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLockMonth = () => {
+    if (!selectedMonth || !selectedYear) {
+      toast({
+        title: "Invalid Selection",
+        description: "Please select a valid month and year.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    lockMutation.mutate({
+      month: selectedMonth,
+      year: selectedYear,
+      isLocked: true,
+      reason: lockReason || undefined
+    });
+  };
+
+  const handleUnlockMonth = (lock: any) => {
+    lockMutation.mutate({
+      month: lock.month,
+      year: lock.year,
+      isLocked: false
+    });
+  };
+
+  const getMonthName = (month: number) => {
+    return new Date(2024, month - 1).toLocaleString('default', { month: 'long' });
+  };
+
+  const isMonthLocked = (month: number, year: number) => {
+    return calendarLocks?.some((lock: any) => 
+      lock.month === month && lock.year === year && lock.isLocked
+    );
+  };
+
+  if (isLoading) {
+    return <div>Loading calendar locks...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Lock New Month Section */}
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Lock Calendar Month</h3>
+        <p className="text-sm text-muted-foreground">
+          Lock a specific month to prevent members from editing their check-ins. Admins can still edit locked months.
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <Label htmlFor="month">Month</Label>
+            <select
+              id="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+              className="w-full p-2 border rounded-md"
+            >
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {getMonthName(i + 1)}
+                </option>
+              ))}
+            </select>
+          </div>
+          
+          <div>
+            <Label htmlFor="year">Year</Label>
+            <select
+              id="year"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+              className="w-full p-2 border rounded-md"
+            >
+              {Array.from({ length: 5 }, (_, i) => {
+                const year = new Date().getFullYear() - 2 + i;
+                return (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+          
+          <div className="md:col-span-2">
+            <Label htmlFor="reason">Reason (optional)</Label>
+            <Input
+              id="reason"
+              value={lockReason}
+              onChange={(e) => setLockReason(e.target.value)}
+              placeholder="e.g., Month completed, under review"
+            />
+          </div>
+        </div>
+        
+        <Button 
+          onClick={handleLockMonth}
+          disabled={lockMutation.isPending || isMonthLocked(selectedMonth, selectedYear)}
+          data-testid="button-lock-month"
+        >
+          <Lock className="mr-2 h-4 w-4" />
+          {isMonthLocked(selectedMonth, selectedYear) ? "Already Locked" : "Lock Month"}
+        </Button>
+      </div>
+
+      {/* Current Locks Section */}
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium">Current Calendar Locks</h3>
+        
+        {calendarLocks?.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <Unlock className="h-12 w-12 mx-auto mb-4" />
+            <p>No months are currently locked</p>
+            <p className="text-sm">All months are available for editing by members</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {calendarLocks?.map((lock: any) => (
+              <div key={lock.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex items-center space-x-4">
+                  <Lock className="h-5 w-5 text-red-500" />
+                  <div>
+                    <div className="font-medium">
+                      {getMonthName(lock.month)} {lock.year}
+                    </div>
+                    {lock.reason && (
+                      <div className="text-sm text-muted-foreground">
+                        Reason: {lock.reason}
+                      </div>
+                    )}
+                    <div className="text-xs text-muted-foreground">
+                      Locked on {new Date(lock.lockedAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                </div>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleUnlockMonth(lock)}
+                  disabled={lockMutation.isPending}
+                  data-testid={`button-unlock-${lock.month}-${lock.year}`}
+                >
+                  <Unlock className="mr-2 h-4 w-4" />
+                  Unlock
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // Member Applications Queue Component
 function MemberApplicationsQueue() {
@@ -265,9 +490,9 @@ export default function Admin() {
   
   // Restrict access: non-admins only see overview tab
   const allowedTabs = isSuperAdmin ? 
-    ['overview', 'community', 'members', 'invites', 'import', 'subgroups', 'guidance', 'reports'] :
+    ['overview', 'community', 'members', 'invites', 'import', 'subgroups', 'guidance', 'calendar-locks', 'reports'] :
     isAdmin ? 
-    ['overview', 'community', 'members', 'invites', 'import', 'guidance', 'reports'] :
+    ['overview', 'community', 'members', 'invites', 'import', 'guidance', 'calendar-locks', 'reports'] :
     ['overview']; // Non-admins only see overview
 
   // Get current community info
@@ -529,6 +754,7 @@ export default function Admin() {
               {allowedTabs.includes('import') && <TabsTrigger value="import">New Members</TabsTrigger>}
               {canManageSubgroups && allowedTabs.includes('subgroups') && <TabsTrigger value="subgroups">Subgroups</TabsTrigger>}
               {allowedTabs.includes('guidance') && <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>}
+              {allowedTabs.includes('calendar-locks') && <TabsTrigger value="calendar-locks">Calendar Locks</TabsTrigger>}
               {allowedTabs.includes('reports') && <TabsTrigger value="reports">Reports</TabsTrigger>}
             </TabsList>
 
@@ -893,6 +1119,21 @@ export default function Admin() {
                       View Reports
                     </Button>
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="calendar-locks" className="space-y-4">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle>Calendar Lock Management</CardTitle>
+                  <Badge variant="secondary">
+                    <Lock className="mr-2 h-4 w-4" />
+                    Admin Control
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  <CalendarLockManagement />
                 </CardContent>
               </Card>
             </TabsContent>

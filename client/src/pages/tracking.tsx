@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, Target, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX } from "lucide-react";
+import { Calendar, Target, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, Lock, AlertTriangle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 const dailyDisciplines = [
@@ -46,6 +46,11 @@ export default function Tracking() {
     enabled: !!selectedUserId
   });
 
+  // Get calendar locks
+  const { data: calendarLocks } = useQuery({
+    queryKey: ["/api/communities/default/calendar-locks"],
+  });
+
   // Get daily log data
   const { data: dailyLog, isLoading } = useQuery({
     queryKey: ["/api/communities/default/daily-log", selectedMonth, selectedYear, selectedUserId],
@@ -66,12 +71,21 @@ export default function Tracking() {
 
   // Get selected user info
   const selectedUser = communityMembers?.find((member: any) => member.id === selectedUserId) || user;
-  const canEdit = selectedUserId === user?.id;
   
   // Check if current user is admin
   const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
   const userRoles = currentMembership?.roles || [];
   const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
+  
+  // Check if current month is locked
+  const isMonthLocked = calendarLocks?.some((lock: any) => 
+    lock.month === selectedMonth && 
+    lock.year === selectedYear && 
+    lock.isLocked
+  );
+  
+  // Determine if user can edit (own calendar, not locked, or admin override)
+  const canEdit = selectedUserId === user?.id && (!isMonthLocked || isAdmin);
   
   // Get current date info
   const today = new Date();
@@ -155,6 +169,13 @@ export default function Tracking() {
                   ))}
                 </SelectContent>
               </Select>
+              
+              {isMonthLocked && (
+                <Badge variant="destructive" className="flex items-center gap-1">
+                  <Lock className="h-3 w-3" />
+                  {isAdmin ? "Locked (Admin Override)" : "Locked"}
+                </Badge>
+              )}
             </div>
           </div>
         </header>

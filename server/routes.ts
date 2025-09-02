@@ -245,6 +245,135 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Calendar Lock Management Routes
+  
+  // Get calendar locks for a community
+  app.get("/api/communities/:id/calendar-locks", requireAuth, async (req, res) => {
+    try {
+      // Check if user has access to this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership) {
+        return res.status(403).json({ message: "Not a member of this community" });
+      }
+
+      const locks = await storage.getCalendarLocksByCommunity(req.params.id);
+      res.json(locks);
+    } catch (error) {
+      console.error("Failed to fetch calendar locks:", error);
+      res.status(500).json({ message: "Failed to fetch calendar locks" });
+    }
+  });
+
+  // Create/update calendar lock (admin only)
+  app.post("/api/communities/:id/calendar-locks", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin permissions for this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      const lockSchema = z.object({
+        month: z.number().min(1).max(12),
+        year: z.number().min(2020).max(2030),
+        isLocked: z.boolean(),
+        reason: z.string().optional()
+      });
+      
+      const validated = lockSchema.parse(req.body);
+      
+      const lock = await storage.createCalendarLock({
+        communityId: req.params.id,
+        month: validated.month,
+        year: validated.year,
+        isLocked: validated.isLocked,
+        lockedByUserId: req.user!.id,
+        reason: validated.reason
+      });
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: req.params.id,
+        entity: "calendar_lock",
+        entityId: lock.id,
+        action: validated.isLocked ? "lock" : "unlock",
+        diff: { month: validated.month, year: validated.year, reason: validated.reason },
+      });
+      
+      res.status(201).json(lock);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Failed to create calendar lock:", error);
+      res.status(500).json({ message: "Failed to create calendar lock" });
+    }
+  });
+
+  // Delete calendar lock (admin only)
+  app.delete("/api/communities/:id/calendar-locks/:lockId", requireAuth, async (req, res) => {
+    try {
+      // Check if user has admin permissions for this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+
+      // Check if lock exists and belongs to this community
+      const lock = await storage.getCalendarLock(req.params.lockId);
+      if (!lock || lock.communityId !== req.params.id) {
+        return res.status(404).json({ message: "Calendar lock not found" });
+      }
+
+      await storage.deleteCalendarLock(req.params.lockId);
+      
+      // Create audit log
+      await storage.createAuditLog({
+        actorId: req.user!.id,
+        communityId: req.params.id,
+        entity: "calendar_lock",
+        entityId: req.params.lockId,
+        action: "delete",
+        diff: { month: lock.month, year: lock.year },
+      });
+      
+      res.status(200).json({ message: "Calendar lock deleted successfully" });
+    } catch (error) {
+      console.error("Failed to delete calendar lock:", error);
+      res.status(500).json({ message: "Failed to delete calendar lock" });
+    }
+  });
+
+  // Check if a specific month is locked (helper endpoint)
+  app.get("/api/communities/:id/calendar-locks/check", requireAuth, async (req, res) => {
+    try {
+      // Check if user has access to this community
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership) {
+        return res.status(403).json({ message: "Not a member of this community" });
+      }
+
+      const { month, year } = req.query;
+      
+      if (!month || !year) {
+        return res.status(400).json({ message: "Month and year are required" });
+      }
+
+      const locks = await storage.getCalendarLocksByCommunity(req.params.id);
+      const isLocked = locks.some(lock => 
+        lock.month === parseInt(month as string) && 
+        lock.year === parseInt(year as string) && 
+        lock.isLocked
+      );
+      
+      res.json({ isLocked });
+    } catch (error) {
+      console.error("Failed to check calendar lock:", error);
+      res.status(500).json({ message: "Failed to check calendar lock" });
+    }
+  });
+
   // Create community (any authenticated user can create)
   app.post("/api/communities", requireAuth, async (req, res) => {
     try {
@@ -426,6 +555,29 @@ export function registerRoutes(app: Express): Server {
         userId: req.user!.id,
         communityId: req.params.id,
       });
+      
+      // Check if the month is locked for editing (unless user is admin)
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, req.params.id);
+      if (!membership) {
+        return res.status(403).json({ message: "Not a member of this community" });
+      }
+      
+      const isAdmin = hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator']);
+      
+      if (!isAdmin) {
+        const locks = await storage.getCalendarLocksByCommunity(req.params.id);
+        const isLocked = locks.some((lock: any) => 
+          lock.month === validated.month && 
+          lock.year === validated.year && 
+          lock.isLocked
+        );
+        
+        if (isLocked) {
+          return res.status(403).json({ 
+            message: "This month has been locked and can no longer be edited" 
+          });
+        }
+      }
       
       const log = await storage.createOrUpdateDailyLog(validated);
       

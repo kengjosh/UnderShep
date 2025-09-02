@@ -213,6 +213,18 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Calendar locks table
+export const calendarLocks = pgTable("calendar_locks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull().references(() => communities.id),
+  month: integer("month").notNull(), // 1-12
+  year: integer("year").notNull(),
+  isLocked: boolean("is_locked").default(true).notNull(),
+  lockedByUserId: varchar("locked_by_user_id").notNull().references(() => users.id),
+  lockedAt: timestamp("locked_at").defaultNow().notNull(),
+  reason: text("reason"), // Optional reason for locking
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   memberships: many(memberships),
@@ -227,6 +239,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   auditLogs: many(auditLogs),
   sentNotifications: many(notifications, { relationName: "sentNotifications" }),
   receivedNotifications: many(notifications, { relationName: "receivedNotifications" }),
+  lockedCalendars: many(calendarLocks),
 }));
 
 export const institutionsRelations = relations(institutions, ({ many }) => ({
@@ -245,6 +258,7 @@ export const communitiesRelations = relations(communities, ({ one, many }) => ({
   dailyLogs: many(dailyLogs),
   questions: many(questions),
   meetings: many(meetings),
+  calendarLocks: many(calendarLocks),
 }));
 
 export const subgroupsRelations = relations(subgroups, ({ one, many }) => ({
@@ -338,6 +352,17 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+export const calendarLocksRelations = relations(calendarLocks, ({ one }) => ({
+  community: one(communities, {
+    fields: [calendarLocks.communityId],
+    references: [communities.id],
+  }),
+  lockedByUser: one(users, {
+    fields: [calendarLocks.lockedByUserId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas  
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -407,6 +432,11 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   createdAt: true,
 });
 
+export const insertCalendarLockSchema = createInsertSchema(calendarLocks).omit({
+  id: true,
+  lockedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -434,6 +464,8 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type MemberApplication = typeof memberApplications.$inferSelect;
 export type InsertMemberApplication = z.infer<typeof insertMemberApplicationSchema>;
+export type CalendarLock = typeof calendarLocks.$inferSelect;
+export type InsertCalendarLock = z.infer<typeof insertCalendarLockSchema>;
 
 // Member application schema for forms
 export const insertMemberApplicationSchema = createInsertSchema(memberApplications).omit({

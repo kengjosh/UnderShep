@@ -18,6 +18,7 @@ import {
   auditLogs,
   pushSubscriptions,
   inviteCodes,
+  calendarLocks,
   type User,
   type InsertUser,
   type Institution,
@@ -42,6 +43,8 @@ import {
   type InsertInviteCode,
   type MemberApplication,
   type InsertMemberApplication,
+  type CalendarLock,
+  type InsertCalendarLock,
 } from "@shared/schema";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -150,6 +153,12 @@ export interface IStorage {
   
   // Audit methods
   createAuditLog(log: any): Promise<void>;
+  
+  // Calendar lock methods
+  createCalendarLock(lock: InsertCalendarLock): Promise<CalendarLock>;
+  getCalendarLocksByCommunity(communityId: string): Promise<CalendarLock[]>;
+  getCalendarLock(id: string): Promise<CalendarLock | undefined>;
+  deleteCalendarLock(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1255,6 +1264,38 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(memberApplications)
       .where(eq(memberApplications.id, id));
+  }
+
+  // Calendar lock methods
+  async createCalendarLock(lock: InsertCalendarLock): Promise<CalendarLock> {
+    const [newLock] = await db
+      .insert(calendarLocks)
+      .values(lock)
+      .returning();
+    return newLock;
+  }
+
+  async getCalendarLocksByCommunity(communityId: string): Promise<CalendarLock[]> {
+    const locks = await db
+      .select()
+      .from(calendarLocks)
+      .where(eq(calendarLocks.communityId, communityId))
+      .orderBy(desc(calendarLocks.year), desc(calendarLocks.month));
+    return locks;
+  }
+
+  async getCalendarLock(id: string): Promise<CalendarLock | undefined> {
+    const [lock] = await db
+      .select()
+      .from(calendarLocks)
+      .where(eq(calendarLocks.id, id));
+    return lock || undefined;
+  }
+
+  async deleteCalendarLock(id: string): Promise<void> {
+    await db
+      .delete(calendarLocks)
+      .where(eq(calendarLocks.id, id));
   }
 
 }
