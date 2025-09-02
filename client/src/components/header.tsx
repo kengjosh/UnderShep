@@ -21,9 +21,8 @@ export default function Header() {
     queryKey: ["/api/memberships"],
   });
 
-  const { data: communityInfo } = useQuery({
-    queryKey: ["/api/communities/info"],
-  });
+  // Get current community name from memberships data
+  const currentCommunity = memberships && memberships.length > 0 ? memberships[0].community : null;
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
@@ -165,14 +164,14 @@ export default function Header() {
               </div>
               <div className="text-center hidden sm:block">
                 <h1 className="font-bold text-lg sm:text-xl tracking-wide">UnderShep</h1>
-                {communityInfo && typeof communityInfo === 'object' && 'name' in communityInfo && communityInfo.name ? (
-                  <p className="text-xs text-muted-foreground font-medium">{String(communityInfo.name)}</p>
+                {currentCommunity && currentCommunity.name ? (
+                  <p className="text-xs text-muted-foreground font-medium">{currentCommunity.name}</p>
                 ) : null}
               </div>
               <div className="text-center sm:hidden">
                 <h1 className="font-bold text-lg tracking-wide">UnderShep</h1>
-                {communityInfo && typeof communityInfo === 'object' && 'name' in communityInfo && communityInfo.name ? (
-                  <p className="text-xs text-muted-foreground font-medium">{String(communityInfo.name)}</p>
+                {currentCommunity && currentCommunity.name ? (
+                  <p className="text-xs text-muted-foreground font-medium">{currentCommunity.name}</p>
                 ) : null}
               </div>
             </div>

@@ -32,9 +32,7 @@ export default function Dashboard() {
     queryKey: ["/api/memberships"]
   });
 
-  const { data: communityInfo } = useQuery({
-    queryKey: ["/api/communities/info"]
-  });
+  // Community info is now available through memberships data
 
   const { data: communityMembers } = useQuery({
     queryKey: ["/api/communities/default/members"]
