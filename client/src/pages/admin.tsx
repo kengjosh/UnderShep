@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail, ChevronDown } from "lucide-react";
 
 // Member Applications Queue Component
 function MemberApplicationsQueue() {
@@ -107,12 +107,14 @@ function MemberApplicationsQueue() {
     );
   }
 
+  const [expandedApp, setExpandedApp] = useState<string | null>(null);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">
-            {applications.length} pending application{applications.length !== 1 ? 's' : ''}
+            {applications.length} new member{applications.length !== 1 ? 's' : ''} waiting for welcome
           </p>
         </div>
         <div>
@@ -131,90 +133,115 @@ function MemberApplicationsQueue() {
         </div>
       </div>
       
-      {applications.map((application: any) => (
-        <Card key={application.id} className="border-l-4 border-l-blue-500">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div>
-                <CardTitle className="text-lg flex items-center">
-                  <UserPlus className="mr-2 h-5 w-5 text-blue-500" />
-                  {application.name}
-                </CardTitle>
-                <CardDescription className="flex items-center mt-1">
-                  <Mail className="mr-1 h-4 w-4" />
-                  {application.email}
-                </CardDescription>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Badge variant={application.status === 'Pending' ? 'secondary' : 'outline'}>
-                  {application.status}
-                </Badge>
-                <p className="text-xs text-muted-foreground">
+      {/* Compact Table View */}
+      <div className="border rounded-lg overflow-hidden">
+        <div className="bg-muted/30 px-4 py-2 border-b">
+          <div className="grid grid-cols-12 gap-4 text-sm font-medium text-muted-foreground">
+            <div className="col-span-3">Name</div>
+            <div className="col-span-3">Email</div>
+            <div className="col-span-2">Date</div>
+            <div className="col-span-2">Status</div>
+            <div className="col-span-2">Actions</div>
+          </div>
+        </div>
+        
+        {applications.map((application: any) => (
+          <div key={application.id}>
+            <div className="px-4 py-3 border-b hover:bg-muted/20 transition-colors">
+              <div className="grid grid-cols-12 gap-4 text-sm items-center">
+                <div className="col-span-3 font-medium">{application.name}</div>
+                <div className="col-span-3 text-muted-foreground">{application.email}</div>
+                <div className="col-span-2 text-muted-foreground">
                   {new Date(application.createdAt).toLocaleDateString()}
-                </p>
+                </div>
+                <div className="col-span-2">
+                  <Badge variant={application.status === 'Pending' ? 'secondary' : 'outline'} className="text-xs">
+                    {application.status}
+                  </Badge>
+                </div>
+                <div className="col-span-2 flex items-center space-x-2">
+                  {application.status === 'Pending' ? (
+                    <>
+                      <Button
+                        onClick={() => approveApplicationMutation.mutate({ id: application.id })}
+                        disabled={approveApplicationMutation.isPending}
+                        className="bg-green-600 hover:bg-green-700 h-7 px-2"
+                        size="sm"
+                        data-testid={`button-approve-${application.id}`}
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        onClick={() => rejectApplicationMutation.mutate({ id: application.id })}
+                        disabled={rejectApplicationMutation.isPending}
+                        variant="destructive"
+                        className="h-7 px-2"
+                        size="sm"
+                        data-testid={`button-reject-${application.id}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Reviewed</span>
+                  )}
+                  
+                  <Button
+                    onClick={() => setExpandedApp(expandedApp === application.id ? null : application.id)}
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2"
+                    data-testid={`button-expand-${application.id}`}
+                  >
+                    {expandedApp === application.id ? (
+                      <ChevronDown className="h-3 w-3 rotate-180" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
-          </CardHeader>
-          <CardContent>
-            {application.message && (
-              <div className="mb-4">
-                <h4 className="text-sm font-medium mb-2">Message:</h4>
-                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded">
-                  {application.message}
-                </p>
+            
+            {/* Expanded Details */}
+            {expandedApp === application.id && (
+              <div className="px-4 py-4 bg-muted/10 border-b">
+                {application.message && (
+                  <div className="mb-4">
+                    <h4 className="text-sm font-medium mb-2">Message:</h4>
+                    <p className="text-sm text-muted-foreground bg-background p-3 rounded border">
+                      {application.message}
+                    </p>
+                  </div>
+                )}
+                
+                <div>
+                  <h4 className="text-sm font-medium mb-3">Spiritual Discipline Commitments:</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                    {Object.entries(application.disciplineTargets || {}).map(([key, value]) => {
+                      if (!value) return null;
+                      const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                      return (
+                        <div key={key} className="bg-background p-2 rounded border">
+                          <p className="font-medium text-muted-foreground">{label}:</p>
+                          <p className="text-foreground">{value}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                
+                {application.status !== 'Pending' && application.reviewNotes && (
+                  <div className="mt-4 pt-3 border-t">
+                    <h4 className="text-sm font-medium mb-2">Review Notes:</h4>
+                    <p className="text-sm text-muted-foreground">{application.reviewNotes}</p>
+                  </div>
+                )}
               </div>
             )}
-            
-            <div className="mb-4">
-              <h4 className="text-sm font-medium mb-3">Discipline Goals:</h4>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-                {Object.entries(application.disciplineTargets || {}).map(([key, value]) => {
-                  if (!value) return null;
-                  const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-                  return (
-                    <div key={key} className="bg-muted/30 p-2 rounded border">
-                      <p className="font-medium text-muted-foreground">{label}:</p>
-                      <p className="text-foreground">{value}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            
-            {application.status === 'Pending' && (
-              <div className="flex items-center space-x-3 pt-3 border-t">
-                <Button
-                  onClick={() => approveApplicationMutation.mutate({ id: application.id })}
-                  disabled={approveApplicationMutation.isPending}
-                  className="bg-green-600 hover:bg-green-700"
-                  size="sm"
-                  data-testid={`button-approve-${application.id}`}
-                >
-                  <Check className="mr-2 h-4 w-4" />
-                  Approve
-                </Button>
-                <Button
-                  onClick={() => rejectApplicationMutation.mutate({ id: application.id })}
-                  disabled={rejectApplicationMutation.isPending}
-                  variant="destructive"
-                  size="sm"
-                  data-testid={`button-reject-${application.id}`}
-                >
-                  <X className="mr-2 h-4 w-4" />
-                  Reject
-                </Button>
-              </div>
-            )}
-            
-            {application.status !== 'Pending' && application.reviewNotes && (
-              <div className="mt-4 pt-3 border-t">
-                <h4 className="text-sm font-medium mb-2">Review Notes:</h4>
-                <p className="text-sm text-muted-foreground">{application.reviewNotes}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
