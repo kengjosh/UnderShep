@@ -66,11 +66,11 @@ export default function Apply() {
           morningIntimacy: "",
           midnightPrayer: "",
           meditation: "",
-          monthlyRetreat: "",
+          monthlyRetreat: "Required - One day monthly",
           prayerWalk: "",
           evangelism: "",
           completionOfNewTestament: "",
-          silenceHour: ""
+          silenceHour: "Required - 1 hour weekly"
         }
       });
     },
@@ -146,9 +146,10 @@ export default function Apply() {
     },
     monthlyRetreat: { 
       icon: Mountain, 
-      label: "Monthly Retreat", 
-      placeholder: "e.g., One day monthly",
-      description: "Monthly spiritual retreat"
+      label: "Monthly Retreat (Required)", 
+      placeholder: "Required - One day monthly",
+      description: "Monthly spiritual retreat - Required for all members",
+      required: true
     },
     prayerWalk: { 
       icon: Footprints, 
@@ -170,9 +171,10 @@ export default function Apply() {
     },
     silenceHour: { 
       icon: VolumeX, 
-      label: "Silence Hour", 
-      placeholder: "e.g., 1 hour weekly",
-      description: "Silent contemplation time"
+      label: "Silence Hour (Required)", 
+      placeholder: "Required - 1 hour weekly",
+      description: "Silent contemplation time - Required for all members",
+      required: true
     }
   };
 
@@ -205,9 +207,6 @@ export default function Apply() {
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               Apply to join {communityInfo?.name || "our faith-based accountability community"} and begin your journey of spiritual growth and discipline tracking.
             </p>
-            <Badge variant="outline" className="text-sm">
-              Application Review • Typically responds within 24-48 hours
-            </Badge>
           </div>
 
           {/* Application Form */}
@@ -291,6 +290,8 @@ export default function Apply() {
                             value={formData.disciplineTargets[key as keyof typeof formData.disciplineTargets]}
                             onChange={(e) => handleDisciplineChange(key, e.target.value)}
                             placeholder={config.placeholder}
+                            disabled={config.required}
+                            className={config.required ? "bg-muted/50 text-muted-foreground" : ""}
                             data-testid={`input-${key}`}
                           />
                         </div>
