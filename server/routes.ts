@@ -673,7 +673,17 @@ export function registerRoutes(app: Express): Server {
   // Get questions for user
   app.get("/api/questions", requireAuth, async (req, res) => {
     try {
-      const questions = await storage.getQuestionsByUser(req.user!.id);
+      const { communityId } = req.query;
+      let questions;
+      
+      if (communityId) {
+        // Filter by community
+        questions = await storage.getQuestionsByUserAndCommunity(req.user!.id, communityId as string);
+      } else {
+        // Get all questions for user (backwards compatibility)
+        questions = await storage.getQuestionsByUser(req.user!.id);
+      }
+      
       res.json(questions);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch questions" });
@@ -780,13 +790,23 @@ export function registerRoutes(app: Express): Server {
   // Get meetings
   app.get("/api/meetings", requireAuth, async (req, res) => {
     try {
-      const { type } = req.query;
+      const { type, communityId } = req.query;
       let meetings;
       
-      if (type === "commander") {
-        meetings = await storage.getMeetingsByCommander(req.user!.id);
+      if (communityId) {
+        // Filter by community
+        if (type === "commander") {
+          meetings = await storage.getMeetingsByCommanderAndCommunity(req.user!.id, communityId as string);
+        } else {
+          meetings = await storage.getMeetingsByMemberAndCommunity(req.user!.id, communityId as string);
+        }
       } else {
-        meetings = await storage.getMeetingsByMember(req.user!.id);
+        // Get all meetings for user (backwards compatibility)
+        if (type === "commander") {
+          meetings = await storage.getMeetingsByCommander(req.user!.id);
+        } else {
+          meetings = await storage.getMeetingsByMember(req.user!.id);
+        }
       }
       
       res.json(meetings);

@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen } from "lucide-react";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 export default function GuidancePanel() {
-  // Get guidance panel content
+  const { currentCommunity } = useCommunityContext();
+
+  // Get guidance panel content for current community
   const { data: guidancePanel } = useQuery({
-    queryKey: ["/api/communities/default/guidance"],
+    queryKey: ["/api/communities", currentCommunity?.id, "guidance"],
+    enabled: !!currentCommunity?.id,
   });
 
   const defaultGuidance = [

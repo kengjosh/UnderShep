@@ -107,12 +107,15 @@ export interface IStorage {
   createQuestion(question: InsertQuestion): Promise<Question>;
   getQuestionsByCommander(commanderId: string): Promise<Question[]>;
   getQuestionsByUser(userId: string): Promise<Question[]>;
+  getQuestionsByUserAndCommunity(userId: string, communityId: string): Promise<Question[]>;
   updateQuestion(id: string, updates: Partial<Question>): Promise<Question | undefined>;
   
   // Meeting methods
   createMeeting(meeting: InsertMeeting): Promise<Meeting>;
   getMeetingsByCommander(commanderId: string): Promise<Meeting[]>;
   getMeetingsByMember(memberId: string): Promise<Meeting[]>;
+  getMeetingsByCommanderAndCommunity(commanderId: string, communityId: string): Promise<Meeting[]>;
+  getMeetingsByMemberAndCommunity(memberId: string, communityId: string): Promise<Meeting[]>;
   
   // Commander availability methods (temporarily disabled until table exists)
   // createCommanderAvailability(availability: InsertCommanderAvailability): Promise<CommanderAvailability>;
@@ -543,6 +546,14 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(questions.createdAt));
   }
 
+  async getQuestionsByUserAndCommunity(userId: string, communityId: string): Promise<Question[]> {
+    return await db
+      .select()
+      .from(questions)
+      .where(and(eq(questions.fromUserId, userId), eq(questions.communityId, communityId)))
+      .orderBy(desc(questions.createdAt));
+  }
+
   async updateQuestion(id: string, updates: Partial<Question>): Promise<Question | undefined> {
     const [updated] = await db
       .update(questions)
@@ -573,6 +584,22 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(meetings)
       .where(eq(meetings.memberId, memberId))
+      .orderBy(desc(meetings.startsAt));
+  }
+
+  async getMeetingsByCommanderAndCommunity(commanderId: string, communityId: string): Promise<Meeting[]> {
+    return await db
+      .select()
+      .from(meetings)
+      .where(and(eq(meetings.commanderId, commanderId), eq(meetings.communityId, communityId)))
+      .orderBy(desc(meetings.startsAt));
+  }
+
+  async getMeetingsByMemberAndCommunity(memberId: string, communityId: string): Promise<Meeting[]> {
+    return await db
+      .select()
+      .from(meetings)
+      .where(and(eq(meetings.memberId, memberId), eq(meetings.communityId, communityId)))
       .orderBy(desc(meetings.startsAt));
   }
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CheckCircle, X, Minus, Heart, Clock } from "lucide-react";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 interface MonthlyGridProps {
   month: number;
@@ -57,6 +58,7 @@ const statusOptions = [
 
 export default function MonthlyGrid({ month, year, onCellClick, isLocked = false, canEdit = true, selectedUserId }: MonthlyGridProps) {
   const [isMobile, setIsMobile] = useState(false);
+  const { currentCommunity } = useCommunityContext();
 
   // Check screen size
   React.useEffect(() => {
@@ -66,26 +68,29 @@ export default function MonthlyGrid({ month, year, onCellClick, isLocked = false
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Get daily log for selected user (or current user if no selection)
+  // Get daily log for selected user (or current user if no selection) for current community
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities/default/daily-log", month, year, selectedUserId],
+    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", month, year, selectedUserId],
     queryFn: async () => {
+      if (!currentCommunity?.id) return null;
       const userIdParam = selectedUserId ? `&userId=${selectedUserId}` : '';
-      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}${userIdParam}`);
+      const res = await apiRequest("GET", `/api/communities/${currentCommunity.id}/daily-log?month=${month}&year=${year}${userIdParam}`);
       return await res.json();
     },
+    enabled: !!currentCommunity?.id,
   });
 
-  // Mutation to update daily log
+  // Mutation to update daily log for current community
   const updateDailyLogMutation = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/communities/default/daily-log", data);
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/daily-log`, data);
       return await res.json();
     },
     onSuccess: () => {
-      // Invalidate all daily log queries for all users
+      // Invalidate all daily log queries for current community
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log"], 
+        queryKey: ["/api/communities", currentCommunity?.id, "daily-log"], 
         exact: false 
       });
     },

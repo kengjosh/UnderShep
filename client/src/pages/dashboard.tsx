@@ -13,6 +13,7 @@ import CommanderStats from "@/components/commander-stats";
 import { apiRequest } from "@/lib/queryClient";
 import { Calendar, Users, MessageCircle, Video, CheckCircle, TrendingUp, BookOpen, Clock, Sunrise, Moon, Brain, Mountain, Footprints, UserCheck, BookCheck, VolumeX, ChevronDown, ChevronUp } from "lucide-react";
 import { useLocation } from "wouter";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 export default function Dashboard() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [showAllMembers, setShowAllMembers] = useState(false);
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  const { currentCommunity } = useCommunityContext();
 
   const { data: user } = useQuery({
     queryKey: ["/api/user"]
@@ -32,18 +34,32 @@ export default function Dashboard() {
     queryKey: ["/api/memberships"]
   });
 
-  // Community info is now available through memberships data
-
+  // Get community members for current community only
   const { data: communityMembers } = useQuery({
-    queryKey: ["/api/communities/default/members"]
+    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    enabled: !!currentCommunity?.id,
   });
 
+  // Get questions for current community only
   const { data: questions } = useQuery({
-    queryKey: ["/api/questions"]
+    queryKey: ["/api/questions", currentCommunity?.id],
+    queryFn: async () => {
+      if (!currentCommunity?.id) return [];
+      const response = await fetch(`/api/questions?communityId=${currentCommunity.id}`);
+      return response.json();
+    },
+    enabled: !!currentCommunity?.id,
   });
 
+  // Get meetings for current community only
   const { data: meetings } = useQuery({
-    queryKey: ["/api/meetings"]
+    queryKey: ["/api/meetings", currentCommunity?.id],
+    queryFn: async () => {
+      if (!currentCommunity?.id) return [];
+      const response = await fetch(`/api/meetings?communityId=${currentCommunity.id}`);
+      return response.json();
+    },
+    enabled: !!currentCommunity?.id,
   });
 
   // Get user discipline targets
@@ -54,12 +70,13 @@ export default function Dashboard() {
 
   // Get daily log data for streaks calculation
   const { data: dailyLog } = useQuery({
-    queryKey: ["/api/communities/default/daily-log"],
+    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", selectedUserId],
     queryFn: async () => {
-      const response = await fetch(`/api/communities/default/daily-log?userId=${selectedUserId}`);
+      if (!currentCommunity?.id) return null;
+      const response = await fetch(`/api/communities/${currentCommunity.id}/daily-log?userId=${selectedUserId}`);
       return response.json();
     },
-    enabled: !!selectedUserId
+    enabled: !!selectedUserId && !!currentCommunity?.id
   });
 
 

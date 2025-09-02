@@ -11,18 +11,17 @@ import { Badge } from "@/components/ui/badge";
 import logoImage from "@assets/9461d274-5720-43b0-a513-05fc6adb112a_1756598006326.png";
 import NotificationsDropdown from "@/components/notifications-dropdown";
 import CommunitySelector from "@/components/community-selector";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [location, setLocation] = useLocation();
   const [isNavOpen, setIsNavOpen] = useState(false);
+  const { currentCommunity } = useCommunityContext();
   
   const { data: memberships } = useQuery<any[]>({
     queryKey: ["/api/memberships"],
   });
-
-  // Get current community name from memberships data
-  const currentCommunity = memberships && memberships.length > 0 ? memberships[0].community : null;
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
