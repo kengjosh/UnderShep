@@ -1,0 +1,108 @@
+2025-09-02 16:14:14.69
+b1bd2074
+User
+8:14:14 PM [express] GET /api/user 200 in 65ms :: {"id":"83eb9f82-00de-4cde-9d10-8cfb3704c32a","emai…
+2025-09-02 16:14:14.87
+b1bd2074
+User
+8:14:14 PM [express] GET /api/memberships 200 in 104ms :: [{"id":"fb9dd500-b9fc-4de5-9614-372d3bc053…
+2025-09-02 16:14:15.14
+b1bd2074
+User
+8:14:15 PM [express] GET /api/communities/default/members 200 in 127ms :: [{"id":"620e899b-974d-45b9…
+2025-09-02 16:14:15.16
+b1bd2074
+User
+8:14:15 PM [express] GET /api/communities/default/stats 200 in 155ms :: {"totalMembers":139,"totalCo…
+2025-09-02 16:14:15.19
+b1bd2074
+User
+8:14:15 PM [express] GET /api/questions 200 in 181ms :: [{"id":"4c667ddd-4995-41cf-baa7-244b8e85d86d…
+2025-09-02 16:14:15.19
+b1bd2074
+User
+8:14:15 PM [express] GET /api/notifications 200 in 177ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:14:15.22
+b1bd2074
+User
+8:14:15 PM [express] GET /api/communities/info 404 in 174ms :: {"message":"Community not found"}
+2025-09-02 16:14:22.56
+b1bd2074
+User
+8:14:22 PM [express] GET /api/member-applications 200 in 108ms :: [{"id":"db85de77-360a-43c4-850f-a5…
+2025-09-02 16:14:45.82
+b1bd2074
+User
+8:14:45 PM [express] GET /api/notifications 200 in 202ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:15:16.21
+b1bd2074
+User
+8:15:16 PM [express] GET /api/notifications 200 in 169ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:15:46.57
+b1bd2074
+User
+8:15:46 PM [express] GET /api/notifications 200 in 186ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:16:02.47
+b1bd2074
+System
+system: received signal terminated
+2025-09-02 16:16:16.93
+b1bd2074
+User
+8:16:16 PM [express] GET /api/notifications 200 in 166ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:16:37.51
+b1bd2074
+User
+8:16:37 PM [express] GET /api/user 200 in 68ms :: {"id":"83eb9f82-00de-4cde-9d10-8cfb3704c32a","emai…
+2025-09-02 16:16:37.69
+b1bd2074
+User
+8:16:37 PM [express] GET /api/memberships 200 in 91ms :: [{"id":"fb9dd500-b9fc-4de5-9614-372d3bc053b…
+2025-09-02 16:16:38.04
+b1bd2074
+User
+8:16:38 PM [express] GET /api/communities/default/stats 200 in 140ms :: {"totalMembers":139,"totalCo…
+2025-09-02 16:16:38.05
+b1bd2074
+User
+8:16:38 PM [express] GET /api/communities/info 404 in 94ms :: {"message":"Community not found"}
+2025-09-02 16:16:38.08
+b1bd2074
+User
+8:16:38 PM [express] GET /api/questions 200 in 165ms :: [{"id":"4c667ddd-4995-41cf-baa7-244b8e85d86d…
+2025-09-02 16:16:38.09
+b1bd2074
+User
+8:16:38 PM [express] GET /api/notifications 200 in 170ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:16:38.13
+b1bd2074
+User
+8:16:38 PM [express] GET /api/communities/default/members 200 in 197ms :: [{"id":"620e899b-974d-45b9…
+2025-09-02 16:16:40.40
+b1bd2074
+User
+8:16:40 PM [express] GET /api/member-applications 200 in 122ms :: [{"id":"db85de77-360a-43c4-850f-a5…
+2025-09-02 16:17:08.43
+b1bd2074
+User
+8:17:08 PM [express] GET /api/notifications 200 in 194ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:17:38.82
+b1bd2074
+User
+8:17:38 PM [express] GET /api/notifications 200 in 162ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:18:09.25
+b1bd2074
+User
+8:18:09 PM [express] GET /api/notifications 200 in 186ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:18:39.69
+b1bd2074
+User
+8:18:39 PM [express] GET /api/notifications 200 in 173ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:19:10.33
+b1bd2074
+User
+8:19:10 PM [express] GET /api/notifications 200 in 226ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
+2025-09-02 16:19:40.69
+b1bd2074
+User
+8:19:40 PM [express] GET /api/notifications 200 in 173ms :: [{"id":"69fb9b1e-a232-40c8-90a7-46884b4c…
