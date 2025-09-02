@@ -52,8 +52,8 @@ export default function Apply() {
     },
     onSuccess: () => {
       toast({
-        title: "Application Submitted!",
-        description: "Your application has been submitted for review. You'll hear back from the community administrators soon.",
+        title: "Welcome Message Sent!",
+        description: "Thank you for sharing! Our community leaders will reach out to welcome you soon.",
       });
       // Reset form
       setFormData({
@@ -203,9 +203,9 @@ export default function Apply() {
         <div className="space-y-8">
           {/* Welcome Section */}
           <div className="text-center space-y-4">
-            <h2 className="text-3xl font-bold">Join Our Community</h2>
+            <h2 className="text-3xl font-bold">Welcome to Our Community</h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Apply to join {communityInfo?.name || "our faith-based accountability community"} and begin your journey of spiritual growth and discipline tracking.
+              We'd love to get to know you! Share a bit about yourself and your spiritual journey so we can welcome you into {communityInfo?.name || "our faith-based accountability community"}.
             </p>
           </div>
 
@@ -214,10 +214,10 @@ export default function Apply() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <Send className="mr-3 h-6 w-6 text-primary" />
-                Application Form
+                Tell Us About Yourself
               </CardTitle>
               <CardDescription>
-                Tell us about yourself and set your spiritual discipline goals
+                Share your story and let us know about your spiritual discipline commitments
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -266,9 +266,9 @@ export default function Apply() {
                 {/* Discipline Targets */}
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-lg font-semibold mb-2">Spiritual Discipline Goals</h3>
+                    <h3 className="text-lg font-semibold mb-2">Your Spiritual Discipline Journey</h3>
                     <p className="text-sm text-muted-foreground">
-                      Set your personal targets for each spiritual discipline. These help our community understand your commitment level and provide appropriate accountability.
+                      Tell us about your spiritual discipline commitments. This helps us understand where you are in your journey and how we can best support and encourage you.
                     </p>
                   </div>
                   
@@ -310,7 +310,7 @@ export default function Apply() {
                     data-testid="button-submit"
                   >
                     <Send className="mr-2 h-5 w-5" />
-                    {submitMutation.isPending ? "Submitting..." : "Submit Application"}
+                    {submitMutation.isPending ? "Sending..." : "Join Our Community"}
                   </Button>
                 </div>
               </form>

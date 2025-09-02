@@ -480,7 +480,7 @@ export default function Admin() {
               {allowedTabs.includes('community') && <TabsTrigger value="community">Community Settings</TabsTrigger>}
               {allowedTabs.includes('members') && <TabsTrigger value="members">Members</TabsTrigger>}
               {allowedTabs.includes('invites') && <TabsTrigger value="invites">Invite Codes</TabsTrigger>}
-              {allowedTabs.includes('import') && <TabsTrigger value="import">Member Applications</TabsTrigger>}
+              {allowedTabs.includes('import') && <TabsTrigger value="import">New Members</TabsTrigger>}
               {canManageSubgroups && allowedTabs.includes('subgroups') && <TabsTrigger value="subgroups">Subgroups</TabsTrigger>}
               {allowedTabs.includes('guidance') && <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>}
               {allowedTabs.includes('reports') && <TabsTrigger value="reports">Reports</TabsTrigger>}
