@@ -325,14 +325,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSubgroup(subgroupId: string): Promise<void> {
-    // First, remove all members from the subgroup
-    await db
-      .update(memberships)
-      .set({ subgroupId: null })
-      .where(eq(memberships.subgroupId, subgroupId));
-    
-    // Then delete the subgroup
-    await db.delete(subgroups).where(eq(subgroups.id, subgroupId));
+    try {
+      // First, remove all members from the subgroup
+      await db
+        .update(memberships)
+        .set({ subgroupId: null })
+        .where(eq(memberships.subgroupId, subgroupId));
+      
+      // Remove subgroup association from meetings
+      await db
+        .update(meetings)
+        .set({ subgroupId: null })
+        .where(eq(meetings.subgroupId, subgroupId));
+      
+      // Remove subgroup association from questions  
+      await db
+        .update(questions)
+        .set({ subgroupId: null })
+        .where(eq(questions.subgroupId, subgroupId));
+      
+      // Finally, delete the subgroup
+      await db.delete(subgroups).where(eq(subgroups.id, subgroupId));
+    } catch (error) {
+      console.error("Error deleting subgroup:", error);
+      throw new Error("Failed to delete subgroup");
+    }
   }
 
   async getUserSubgroupInfo(userId: string): Promise<any> {
