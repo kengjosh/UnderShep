@@ -89,10 +89,19 @@ function MemberApplicationsQueue() {
         <p>No pending applications</p>
         <p className="text-sm mt-1">New member applications will appear here for review</p>
         <div className="mt-4">
-          <p className="text-sm font-medium mb-2">Share the application form:</p>
-          <div className="bg-muted p-3 rounded border font-mono text-sm">
-            {window.location.origin}/apply
-          </div>
+          <Button
+            onClick={() => {
+              navigator.clipboard.writeText(`${window.location.origin}/apply`);
+              toast({ title: "Link copied!", description: "Welcome form link copied to clipboard" });
+            }}
+            variant="outline"
+            size="sm"
+            className="w-full"
+            data-testid="button-copy-link"
+          >
+            <Copy className="h-4 w-4 mr-2" />
+            Copy Welcome Form Link
+          </Button>
         </div>
       </div>
     );
@@ -106,8 +115,19 @@ function MemberApplicationsQueue() {
             {applications.length} pending application{applications.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <div className="text-sm text-muted-foreground">
-          <p>Share application form: <span className="font-mono text-xs">{window.location.origin}/apply</span></p>
+        <div>
+          <Button
+            onClick={() => {
+              navigator.clipboard.writeText(`${window.location.origin}/apply`);
+              toast({ title: "Link copied!", description: "Welcome form link copied to clipboard" });
+            }}
+            variant="outline"
+            size="sm"
+            data-testid="button-copy-link-header"
+          >
+            <Copy className="h-4 w-4 mr-2" />
+            Copy Welcome Form Link
+          </Button>
         </div>
       </div>
       
