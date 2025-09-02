@@ -1441,6 +1441,25 @@ export function registerRoutes(app: Express): Server {
             roles: ['Member']
           });
 
+          // Transfer discipline targets from application to user profile
+          if (updatedApplication.disciplineTargets) {
+            const targets = updatedApplication.disciplineTargets as any;
+            await storage.createOrUpdateUserDisciplineTargets({
+              userId: newUser.id,
+              communityId: 'default',
+              bibleReading: targets.bibleReading || null,
+              fasting: targets.fasting || null,
+              morningIntimacy: targets.morningIntimacy || null,
+              midnightPrayer: targets.midnightPrayer || null,
+              meditation: targets.meditation || null,
+              monthlyRetreat: targets.monthlyRetreat || null,
+              prayerWalk: targets.prayerWalk || null,
+              evangelism: targets.evangelism || null,
+              completionOfNewTestament: targets.completionOfNewTestament || null,
+              silenceHour: targets.silenceHour || null
+            });
+          }
+
           // Remove the application from the queue since it's been processed
           await storage.deleteMemberApplication(req.params.id);
 
