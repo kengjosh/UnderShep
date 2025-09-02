@@ -46,7 +46,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get current user's community info (allow anonymous for application form)
+  // Get current user's community info (allow anonymous for welcome form)
   app.get("/api/communities/info", async (req, res) => {
     try {
       if (req.isAuthenticated() && req.user) {

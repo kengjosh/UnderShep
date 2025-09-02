@@ -24,6 +24,7 @@ function MemberApplicationsQueue() {
   });
 
   const { toast } = useToast();
+  const [expandedApp, setExpandedApp] = useState<string | null>(null);
 
   const approveApplicationMutation = useMutation({
     mutationFn: async ({ id, reviewNotes }: { id: string; reviewNotes?: string }) => {
@@ -106,8 +107,6 @@ function MemberApplicationsQueue() {
       </div>
     );
   }
-
-  const [expandedApp, setExpandedApp] = useState<string | null>(null);
 
   return (
     <div className="space-y-4">
@@ -806,7 +805,7 @@ export default function Admin() {
                       size="sm"
                     >
                       <Plus className="h-4 w-4 mr-2" />
-                      View Application Form
+                      View Welcome Form
                     </Button>
                   </CardTitle>
                   <CardDescription>

@@ -209,7 +209,7 @@ export default function Apply() {
             </p>
           </div>
 
-          {/* Application Form */}
+          {/* Welcome Form */}
           <Card className="border-0 shadow-xl bg-gradient-to-br from-card/80 to-card/60 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="flex items-center">
