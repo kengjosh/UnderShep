@@ -9,6 +9,7 @@ export const roleEnum = pgEnum("role", ["SuperAdmin", "InstitutionAdmin", "Commu
 export const dayStatusEnum = pgEnum("day_status", ["Yes", "No", "Partially", "Sick", "FeelingTired", "Blank"]);
 export const priorityEnum = pgEnum("priority", ["Low", "Normal", "High", "Urgent"]);
 export const ticketStatusEnum = pgEnum("ticket_status", ["Open", "InProgress", "Answered", "Archived"]);
+export const applicationStatusEnum = pgEnum("application_status", ["Pending", "Approved", "Rejected"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -133,6 +134,21 @@ export const questions = pgTable("questions", {
   status: ticketStatusEnum("status").default("Open").notNull(),
   tags: json("tags").$type<string[]>().default([]).notNull(),
   answer: text("answer"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Member applications table
+export const memberApplications = pgTable("member_applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  communityId: varchar("community_id").notNull().references(() => communities.id),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  disciplineTargets: json("discipline_targets").notNull(), // Store discipline values as JSON
+  message: text("message"), // Optional application message
+  status: applicationStatusEnum("status").default("Pending").notNull(),
+  reviewedByUserId: varchar("reviewed_by_user_id").references(() => users.id),
+  reviewNotes: text("review_notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -416,3 +432,12 @@ export type InviteCode = typeof inviteCodes.$inferSelect;
 export type InsertInviteCode = z.infer<typeof insertInviteCodeSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type MemberApplication = typeof memberApplications.$inferSelect;
+export type InsertMemberApplication = z.infer<typeof insertMemberApplicationSchema>;
+
+// Member application schema for forms
+export const insertMemberApplicationSchema = createInsertSchema(memberApplications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});

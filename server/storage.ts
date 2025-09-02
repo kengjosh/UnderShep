@@ -10,6 +10,7 @@ import {
   dailyLogs,
   questions,
   meetings,
+  memberApplications,
   commanderAvailability,
   disciplineTemplates,
   guidancePanels,
@@ -39,6 +40,8 @@ import {
   type InsertUserDisciplineTarget,
   type InviteCode,
   type InsertInviteCode,
+  type MemberApplication,
+  type InsertMemberApplication,
 } from "@shared/schema";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -122,6 +125,12 @@ export interface IStorage {
   
   // Guidance panel methods
   getGuidancePanelByCommunity(communityId: string): Promise<any | undefined>;
+  
+  // Member application methods
+  createMemberApplication(application: InsertMemberApplication): Promise<MemberApplication>;
+  getMemberApplicationsByCommunity(communityId: string): Promise<MemberApplication[]>;
+  updateMemberApplicationStatus(id: string, status: 'Approved' | 'Rejected', reviewedByUserId: string, reviewNotes?: string): Promise<MemberApplication | undefined>;
+  getMemberApplication(id: string): Promise<MemberApplication | undefined>;
   createGuidancePanel(panel: any): Promise<any>;
   updateGuidancePanel(id: string, updates: any): Promise<any>;
   
@@ -1182,6 +1191,51 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return inviteCode || undefined;
+  }
+
+  // Member application methods
+  async createMemberApplication(application: InsertMemberApplication): Promise<MemberApplication> {
+    const [newApplication] = await db
+      .insert(memberApplications)
+      .values(application)
+      .returning();
+    return newApplication;
+  }
+
+  async getMemberApplicationsByCommunity(communityId: string): Promise<MemberApplication[]> {
+    const applications = await db
+      .select()
+      .from(memberApplications)
+      .where(eq(memberApplications.communityId, communityId))
+      .orderBy(desc(memberApplications.createdAt));
+    return applications;
+  }
+
+  async updateMemberApplicationStatus(
+    id: string, 
+    status: 'Approved' | 'Rejected', 
+    reviewedByUserId: string, 
+    reviewNotes?: string
+  ): Promise<MemberApplication | undefined> {
+    const [updated] = await db
+      .update(memberApplications)
+      .set({
+        status,
+        reviewedByUserId,
+        reviewNotes,
+        updatedAt: sql`NOW()`
+      })
+      .where(eq(memberApplications.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getMemberApplication(id: string): Promise<MemberApplication | undefined> {
+    const [application] = await db
+      .select()
+      .from(memberApplications)
+      .where(eq(memberApplications.id, id));
+    return application || undefined;
   }
 
 }

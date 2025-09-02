@@ -14,7 +14,190 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut } from "lucide-react";
+import { Users, Shield, Settings, BarChart3, Edit, Save, Upload, UserPlus, Plus, Copy, LogOut, Check, X, Mail } from "lucide-react";
+
+// Member Applications Queue Component
+function MemberApplicationsQueue() {
+  const { data: applications, isLoading } = useQuery({
+    queryKey: ["/api/member-applications"],
+    retry: false
+  });
+
+  const { toast } = useToast();
+
+  const approveApplicationMutation = useMutation({
+    mutationFn: async ({ id, reviewNotes }: { id: string; reviewNotes?: string }) => {
+      const res = await apiRequest("PATCH", `/api/member-applications/${id}/status`, {
+        status: "Approved",
+        reviewNotes
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/member-applications"] });
+      toast({
+        title: "Application Approved",
+        description: "The member application has been approved successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Approval Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const rejectApplicationMutation = useMutation({
+    mutationFn: async ({ id, reviewNotes }: { id: string; reviewNotes?: string }) => {
+      const res = await apiRequest("PATCH", `/api/member-applications/${id}/status`, {
+        status: "Rejected",
+        reviewNotes
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/member-applications"] });
+      toast({
+        title: "Application Rejected",
+        description: "The member application has been rejected.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Rejection Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+        <p className="text-muted-foreground">Loading applications...</p>
+      </div>
+    );
+  }
+
+  if (!applications || applications.length === 0) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        <UserPlus className="w-12 h-12 mx-auto mb-4 opacity-50" />
+        <p>No pending applications</p>
+        <p className="text-sm mt-1">New member applications will appear here for review</p>
+        <div className="mt-4">
+          <p className="text-sm font-medium mb-2">Share the application form:</p>
+          <div className="bg-muted p-3 rounded border font-mono text-sm">
+            {window.location.origin}/apply
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {applications.length} pending application{applications.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+        <div className="text-sm text-muted-foreground">
+          <p>Share application form: <span className="font-mono text-xs">{window.location.origin}/apply</span></p>
+        </div>
+      </div>
+      
+      {applications.map((application: any) => (
+        <Card key={application.id} className="border-l-4 border-l-blue-500">
+          <CardHeader>
+            <div className="flex items-start justify-between">
+              <div>
+                <CardTitle className="text-lg flex items-center">
+                  <UserPlus className="mr-2 h-5 w-5 text-blue-500" />
+                  {application.name}
+                </CardTitle>
+                <CardDescription className="flex items-center mt-1">
+                  <Mail className="mr-1 h-4 w-4" />
+                  {application.email}
+                </CardDescription>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Badge variant={application.status === 'Pending' ? 'secondary' : 'outline'}>
+                  {application.status}
+                </Badge>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(application.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {application.message && (
+              <div className="mb-4">
+                <h4 className="text-sm font-medium mb-2">Message:</h4>
+                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded">
+                  {application.message}
+                </p>
+              </div>
+            )}
+            
+            <div className="mb-4">
+              <h4 className="text-sm font-medium mb-3">Discipline Goals:</h4>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                {Object.entries(application.disciplineTargets || {}).map(([key, value]) => {
+                  if (!value) return null;
+                  const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                  return (
+                    <div key={key} className="bg-muted/30 p-2 rounded border">
+                      <p className="font-medium text-muted-foreground">{label}:</p>
+                      <p className="text-foreground">{value}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {application.status === 'Pending' && (
+              <div className="flex items-center space-x-3 pt-3 border-t">
+                <Button
+                  onClick={() => approveApplicationMutation.mutate({ id: application.id })}
+                  disabled={approveApplicationMutation.isPending}
+                  className="bg-green-600 hover:bg-green-700"
+                  size="sm"
+                  data-testid={`button-approve-${application.id}`}
+                >
+                  <Check className="mr-2 h-4 w-4" />
+                  Approve
+                </Button>
+                <Button
+                  onClick={() => rejectApplicationMutation.mutate({ id: application.id })}
+                  disabled={rejectApplicationMutation.isPending}
+                  variant="destructive"
+                  size="sm"
+                  data-testid={`button-reject-${application.id}`}
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Reject
+                </Button>
+              </div>
+            )}
+            
+            {application.status !== 'Pending' && application.reviewNotes && (
+              <div className="mt-4 pt-3 border-t">
+                <h4 className="text-sm font-medium mb-2">Review Notes:</h4>
+                <p className="text-sm text-muted-foreground">{application.reviewNotes}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export default function Admin() {
   const [isEditingCommunity, setIsEditingCommunity] = useState(false);
@@ -27,10 +210,19 @@ export default function Admin() {
     queryKey: ["/api/memberships"]
   });
 
-  // Check if user can manage subgroups (admins and commanders)
+  // Check user permissions
   const currentMembership = memberships?.find((m: any) => m.communityId === 'default');
   const userRoles = currentMembership?.roles || [];
+  const isSuperAdmin = userRoles.includes('SuperAdmin');
+  const isAdmin = userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'].includes(role));
   const canManageSubgroups = currentMembership && userRoles.some((role: string) => ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'].includes(role));
+  
+  // Restrict access: non-admins only see overview tab
+  const allowedTabs = isSuperAdmin ? 
+    ['overview', 'community', 'members', 'invites', 'import', 'subgroups', 'guidance', 'reports'] :
+    isAdmin ? 
+    ['overview', 'community', 'members', 'invites', 'import', 'guidance', 'reports'] :
+    ['overview']; // Non-admins only see overview
 
   // Get current community info
   const { data: community } = useQuery<any>({
@@ -285,13 +477,13 @@ export default function Admin() {
           <Tabs defaultValue="overview" className="w-full">
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="community">Community Settings</TabsTrigger>
-              <TabsTrigger value="members">Members</TabsTrigger>
-              <TabsTrigger value="invites">Invite Codes</TabsTrigger>
-              <TabsTrigger value="import">Data Import</TabsTrigger>
-              {canManageSubgroups && <TabsTrigger value="subgroups">Subgroups</TabsTrigger>}
-              <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>
-              <TabsTrigger value="reports">Reports</TabsTrigger>
+              {allowedTabs.includes('community') && <TabsTrigger value="community">Community Settings</TabsTrigger>}
+              {allowedTabs.includes('members') && <TabsTrigger value="members">Members</TabsTrigger>}
+              {allowedTabs.includes('invites') && <TabsTrigger value="invites">Invite Codes</TabsTrigger>}
+              {allowedTabs.includes('import') && <TabsTrigger value="import">Member Applications</TabsTrigger>}
+              {canManageSubgroups && allowedTabs.includes('subgroups') && <TabsTrigger value="subgroups">Subgroups</TabsTrigger>}
+              {allowedTabs.includes('guidance') && <TabsTrigger value="guidance">Guidance Panel</TabsTrigger>}
+              {allowedTabs.includes('reports') && <TabsTrigger value="reports">Reports</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
@@ -553,7 +745,34 @@ export default function Admin() {
             </TabsContent>
 
             <TabsContent value="import" className="space-y-4">
+              {/* Member Applications Queue */}
               <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <UserPlus className="mr-3 h-6 w-6 text-primary" />
+                      Member Application Queue
+                    </div>
+                    <Button
+                      onClick={() => window.open('/apply', '_blank')}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      View Application Form
+                    </Button>
+                  </CardTitle>
+                  <CardDescription>
+                    Review and approve applications from potential community members
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <MemberApplicationsQueue />
+                </CardContent>
+              </Card>
+              
+              {/* Legacy Import - Hidden for now */}
+              <Card className="hidden">
                 <CardHeader>
                   <CardTitle className="flex items-center">
                     <Upload className="mr-3 h-6 w-6 text-primary" />

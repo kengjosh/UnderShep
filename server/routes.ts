@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { z } from "zod";
-import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema, memberships } from "@shared/schema";
+import { insertDailyLogSchema, insertQuestionSchema, insertMeetingSchema, memberships, memberApplications } from "@shared/schema";
 
 // Helper function to check if user has any of the required roles
 function hasAnyRole(userRoles: string[], requiredRoles: string[]): boolean {
@@ -46,22 +46,31 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get current user's community info
-  app.get("/api/communities/info", requireAuth, async (req, res) => {
+  // Get current user's community info (allow anonymous for application form)
+  app.get("/api/communities/info", async (req, res) => {
     try {
-      // Get user's first membership with community data
-      const memberships = await storage.getUserMemberships(req.user!.id);
-      
-      if (!memberships || memberships.length === 0) {
-        return res.status(404).json({ message: "No community membership found" });
-      }
-      
-      // Return the community data from the membership if available
-      if (memberships[0].community && memberships[0].community.id) {
-        res.json(memberships[0].community);
+      if (req.isAuthenticated() && req.user) {
+        // Get user's first membership with community data
+        const memberships = await storage.getUserMemberships(req.user.id);
+        
+        if (!memberships || memberships.length === 0) {
+          return res.status(404).json({ message: "No community membership found" });
+        }
+        
+        // Return the community data from the membership if available
+        if (memberships[0].community && memberships[0].community.id) {
+          res.json(memberships[0].community);
+        } else {
+          // Fallback to direct query
+          const community = await storage.getCommunityById(memberships[0].communityId);
+          if (!community) {
+            return res.status(404).json({ message: "Community not found" });
+          }
+          res.json(community);
+        }
       } else {
-        // Fallback to direct query
-        const community = await storage.getCommunityById(memberships[0].communityId);
+        // For anonymous users, return default community info
+        const community = await storage.getCommunityById('default');
         if (!community) {
           return res.status(404).json({ message: "Community not found" });
         }
@@ -1323,6 +1332,105 @@ export function registerRoutes(app: Express): Server {
       res.json(exportData);
     } catch (error) {
       res.status(500).json({ message: "Failed to export data" });
+    }
+  });
+
+  // Member Application Routes
+  
+  // Create a new member application (public endpoint)
+  app.post("/api/member-applications", async (req, res) => {
+    try {
+      const applicationSchema = z.object({
+        name: z.string().min(1, "Name is required").max(100, "Name too long"),
+        email: z.string().email("Invalid email address"),
+        message: z.string().max(1000, "Message too long").optional(),
+        disciplineTargets: z.object({
+          bibleReading: z.string().optional(),
+          fasting: z.string().optional(),
+          morningIntimacy: z.string().optional(),
+          midnightPrayer: z.string().optional(),
+          meditation: z.string().optional(),
+          monthlyRetreat: z.string().optional(),
+          prayerWalk: z.string().optional(),
+          evangelism: z.string().optional(),
+          completionOfNewTestament: z.string().optional(),
+          silenceHour: z.string().optional()
+        }),
+        communityId: z.string()
+      });
+      
+      const validated = applicationSchema.parse(req.body);
+      
+      const application = await storage.createMemberApplication({
+        name: validated.name,
+        email: validated.email,
+        message: validated.message || '',
+        disciplineTargets: validated.disciplineTargets,
+        communityId: validated.communityId,
+        status: 'Pending'
+      });
+      
+      res.status(201).json(application);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Error creating member application:", error);
+      res.status(500).json({ message: "Failed to create application" });
+    }
+  });
+  
+  // Get all member applications for a community (admin only)
+  app.get("/api/member-applications", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
+      const applications = await storage.getMemberApplicationsByCommunity('default');
+      res.json(applications);
+    } catch (error) {
+      console.error("Error fetching member applications:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+  
+  // Update application status (admin only)
+  app.patch("/api/member-applications/:id/status", requireAuth, async (req, res) => {
+    try {
+      // Check admin permissions
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
+      const updateSchema = z.object({
+        status: z.enum(['Approved', 'Rejected']),
+        reviewNotes: z.string().max(500, "Review notes too long").optional()
+      });
+      
+      const validated = updateSchema.parse(req.body);
+      
+      const updatedApplication = await storage.updateMemberApplicationStatus(
+        req.params.id,
+        validated.status,
+        req.user!.id,
+        validated.reviewNotes
+      );
+      
+      if (!updatedApplication) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      res.json(updatedApplication);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: error.errors[0].message });
+      }
+      console.error("Error updating application status:", error);
+      res.status(500).json({ message: "Failed to update application status" });
     }
   });
 
