@@ -3,6 +3,7 @@ import Header from "@/components/header";
 import MemberManagement from "@/components/member-management";
 import ImportWizard from "@/components/import-wizard";
 import SubgroupManagement from "@/components/subgroup-management";
+import GuidanceEditor from "@/components/guidance-editor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -667,18 +668,15 @@ export default function Admin() {
     }
   };
 
-  const handleEditGuidance = () => {
-    const guidelines = prompt("Enter community guidelines (separate each guideline with a new line):");
-    if (guidelines?.trim()) {
-      toast({
-        title: "Guidelines Updated",
-        description: "Community guidelines have been updated successfully.",
-      });
-    }
-  };
-
-  const handleOpenEditor = () => {
-    handleEditGuidance(); // Same functionality for now
+  const handleGuidanceSaved = () => {
+    // Invalidate guidance queries to refresh the display
+    queryClient.invalidateQueries({ 
+      queryKey: ["/api/communities", currentCommunity?.id, "guidance"]
+    });
+    toast({
+      title: "Guidelines Updated",
+      description: "Community guidelines have been updated successfully.",
+    });
   };
 
   const handleGenerateReport = () => {
@@ -1085,10 +1083,7 @@ export default function Admin() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Guidance Panel Editor</CardTitle>
-                  <Button onClick={handleEditGuidance} data-testid="button-edit-guidance">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Edit Content
-                  </Button>
+                  <GuidanceEditor onSave={handleGuidanceSaved} />
                 </CardHeader>
                 <CardContent>
                   <div className="text-center py-12">
@@ -1097,9 +1092,9 @@ export default function Admin() {
                     <p className="text-muted-foreground mb-4">
                       Customize the spiritual discipline guidelines shown to all community members.
                     </p>
-                    <Button onClick={handleOpenEditor} data-testid="button-open-editor">
-                      Open Editor
-                    </Button>
+                    <div className="inline-block">
+                      <GuidanceEditor onSave={handleGuidanceSaved} />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
