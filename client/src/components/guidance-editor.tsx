@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -42,35 +42,88 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
   // Load existing content when dialog opens
   useEffect(() => {
     if (isOpen && guidanceData) {
-      if (guidanceData.contentMarkdown) {
-        // Parse existing markdown content into sections
-        parseSectionsFromMarkdown(guidanceData.contentMarkdown);
+      const content = (guidanceData as any)?.contentMarkdown;
+      if (content && content.trim()) {
+        // Parse existing content (HTML or markdown) into sections
+        parseSectionsFromContent(content);
       } else {
-        // Start with empty template
-        setSections([
-          {
-            id: '1',
-            title: 'Welcome',
-            content: 'Welcome to our spiritual discipline community!',
-            type: 'header'
-          },
-          {
-            id: '2', 
-            title: 'Daily Practices',
-            content: 'These are our core spiritual disciplines:\n• Bible Reading\n• Prayer\n• Fasting\n• Meditation',
-            type: 'list'
-          }
-        ]);
+        // Start with default template
+        setSections(getDefaultSections());
       }
     }
   }, [isOpen, guidanceData]);
 
-  const parseSectionsFromMarkdown = (markdown: string) => {
+  const parseSectionsFromContent = (content: string) => {
+    // Check if content is HTML or markdown
+    if (content.includes('<h1') || content.includes('<h2') || content.includes('<ul')) {
+      // Parse HTML content
+      parseFromHtml(content);
+    } else {
+      // Parse markdown content
+      parseFromMarkdown(content);
+    }
+  };
+
+  const parseFromHtml = (html: string) => {
+    // Simple HTML parsing - convert back to sections
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    
+    const newSections: GuidanceSection[] = [];
+    let sectionIndex = 1;
+
+    // Find all h1, h2, and ul elements
+    const elements = tempDiv.querySelectorAll('h1, h2, ul');
+    
+    elements.forEach((element) => {
+      if (element.tagName === 'H1') {
+        newSections.push({
+          id: String(sectionIndex++),
+          title: element.textContent || 'Header',
+          content: getNextTextContent(element),
+          type: 'header'
+        });
+      } else if (element.tagName === 'H2') {
+        newSections.push({
+          id: String(sectionIndex++),
+          title: element.textContent || 'Section',
+          content: getNextTextContent(element),
+          type: 'text'
+        });
+      } else if (element.tagName === 'UL') {
+        const listItems = Array.from(element.querySelectorAll('li')).map(li => `• ${li.textContent}`).join('\n');
+        newSections.push({
+          id: String(sectionIndex++),
+          title: 'Guidelines',
+          content: listItems,
+          type: 'list'
+        });
+      }
+    });
+
+    setSections(newSections.length > 0 ? newSections : getDefaultSections());
+  };
+
+  const getNextTextContent = (element: Element): string => {
+    let next = element.nextElementSibling;
+    const textParts: string[] = [];
+    
+    while (next && !['H1', 'H2', 'UL'].includes(next.tagName)) {
+      if (next.textContent) {
+        textParts.push(next.textContent.trim());
+      }
+      next = next.nextElementSibling;
+    }
+    
+    return textParts.join('\n').replace(/<[^>]*>/g, '').trim() || 'Enter your content here...';
+  };
+
+  const parseFromMarkdown = (markdown: string) => {
     const lines = markdown.split('\n');
     const newSections: GuidanceSection[] = [];
     let currentSection: Partial<GuidanceSection> | null = null;
 
-    lines.forEach((line, index) => {
+    lines.forEach((line) => {
       if (line.startsWith('# ')) {
         // Save previous section
         if (currentSection) {
@@ -125,15 +178,23 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
       newSections.push(currentSection as GuidanceSection);
     }
 
-    setSections(newSections.length > 0 ? newSections : [
-      {
-        id: '1',
-        title: 'Getting Started',
-        content: 'Welcome to our community guidelines!',
-        type: 'header'
-      }
-    ]);
+    setSections(newSections.length > 0 ? newSections : getDefaultSections());
   };
+
+  const getDefaultSections = () => [
+    {
+      id: '1',
+      title: 'Welcome',
+      content: 'Welcome to our spiritual discipline community!',
+      type: 'header' as const
+    },
+    {
+      id: '2',
+      title: 'Daily Practices',
+      content: '• Bible Reading\n• Prayer\n• Fasting\n• Meditation',
+      type: 'list' as const
+    }
+  ];
 
   const generateMarkdown = () => {
     return sections.map(section => {
@@ -148,6 +209,23 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
           return `${section.content}`;
       }
     }).join('\n\n');
+  };
+
+  const convertMarkdownToHtml = (markdown: string) => {
+    return markdown
+      .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold text-primary mb-3">$1</h1>')
+      .replace(/^## (.+)$/gm, '<h2 class="text-lg font-semibold mb-2">$1</h2>')
+      .replace(/^• (.+)$/gm, '<li class="ml-4">$1</li>')
+      .replace(/^- (.+)$/gm, '<li class="ml-4">$1</li>')
+      .replace(/^\\* (.+)$/gm, '<li class="ml-4">$1</li>')
+      .split('\n\n')
+      .map(paragraph => {
+        if (paragraph.includes('<li')) {
+          return `<ul class="list-disc ml-4 space-y-1">${paragraph}</ul>`;
+        }
+        return paragraph.replace(/\n/g, '<br>');
+      })
+      .join('<div class="mb-4"></div>');
   };
 
   const addSection = (type: 'header' | 'text' | 'list') => {
@@ -185,8 +263,9 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
     mutationFn: async () => {
       if (!currentCommunity?.id) throw new Error("No community selected");
       const markdown = generateMarkdown();
+      const html = convertMarkdownToHtml(markdown);
       const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/guidance`, {
-        contentMarkdown: markdown
+        contentMarkdown: html
       });
       return await res.json();
     },
@@ -228,6 +307,9 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
             <BookOpen className="h-5 w-5" />
             Guidance Panel Editor
           </DialogTitle>
+          <DialogDescription>
+            Create and edit community spiritual discipline guidelines with titles, formatted text, and bullet lists.
+          </DialogDescription>
         </DialogHeader>
         
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "edit" | "preview")} className="flex-1 flex flex-col">
@@ -355,14 +437,7 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
               <CardContent className="h-full overflow-y-auto">
                 <div className="prose prose-sm max-w-none">
                   <div dangerouslySetInnerHTML={{ 
-                    __html: generateMarkdown()
-                      .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold text-primary mb-3">$1</h1>')
-                      .replace(/^## (.+)$/gm, '<h2 class="text-lg font-semibold mb-2">$1</h2>')
-                      .replace(/^• (.+)$/gm, '<li>$1</li>')
-                      .replace(/\n\n/g, '<br><br>')
-                      .replace(/\n/g, '<br>')
-                      .replace(/<li>/g, '<ul class="list-disc ml-4"><li>')
-                      .replace(/<\/li><br>/g, '</li></ul><br>')
+                    __html: convertMarkdownToHtml(generateMarkdown())
                   }} />
                 </div>
               </CardContent>
