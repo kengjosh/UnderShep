@@ -120,7 +120,7 @@ export default function MemberManagement() {
 
   // Get community members with roles
   const { data: communityMembers, isLoading, error } = useQuery<any[]>({
-    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "members"] : [],
     enabled: !!currentCommunity?.id,
     retry: 3,
   });
@@ -132,7 +132,9 @@ export default function MemberManagement() {
       return await res.json();
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
+      if (currentCommunity?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity.id, "members"] });
+      }
       toast({
         title: "Role Updated",
         description: `Successfully updated roles to ${variables.newRoles.join(', ')}`,
@@ -159,8 +161,12 @@ export default function MemberManagement() {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "stats"] });
+      if (currentCommunity?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity.id, "members"] });
+      }
+      if (currentCommunity?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity.id, "stats"] });
+      }
       toast({
         title: "Member Removed",
         description: "Member has been successfully removed from the community",

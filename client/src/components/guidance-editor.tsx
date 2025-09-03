@@ -9,7 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Settings, Plus, Trash2, Eye, Edit, Save, BookOpen, Type, List, Hash } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Settings, Plus, Trash2, Eye, Edit, Save, BookOpen, Type, List, Hash, Palette, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCommunityContext } from "@/hooks/use-community-context";
 import { apiRequest } from "@/lib/queryClient";
@@ -19,16 +20,45 @@ interface GuidanceSection {
   title: string;
   content: string;
   type: 'header' | 'text' | 'list';
+  color?: string;
+  alignment?: 'left' | 'center' | 'right';
+  headerSize?: 'large' | 'medium' | 'small';
+  backgroundColor?: string;
+  textStyle?: 'normal' | 'bold' | 'italic';
 }
 
 interface GuidanceEditorProps {
   onSave?: () => void;
 }
 
+const colorOptions = [
+  { value: '#000000', label: 'Black', color: '#000000' },
+  { value: '#1f2937', label: 'Dark Gray', color: '#1f2937' },
+  { value: '#dc2626', label: 'Red', color: '#dc2626' },
+  { value: '#ea580c', label: 'Orange', color: '#ea580c' },
+  { value: '#ca8a04', label: 'Yellow', color: '#ca8a04' },
+  { value: '#16a34a', label: 'Green', color: '#16a34a' },
+  { value: '#2563eb', label: 'Blue', color: '#2563eb' },
+  { value: '#9333ea', label: 'Purple', color: '#9333ea' },
+  { value: '#c2410c', label: 'Brown', color: '#c2410c' },
+];
+
+const backgroundColors = [
+  { value: 'transparent', label: 'No Background', color: 'transparent' },
+  { value: '#f8fafc', label: 'Light Gray', color: '#f8fafc' },
+  { value: '#fef2f2', label: 'Light Red', color: '#fef2f2' },
+  { value: '#fff7ed', label: 'Light Orange', color: '#fff7ed' },
+  { value: '#fefce8', label: 'Light Yellow', color: '#fefce8' },
+  { value: '#f0fdf4', label: 'Light Green', color: '#f0fdf4' },
+  { value: '#eff6ff', label: 'Light Blue', color: '#eff6ff' },
+  { value: '#faf5ff', label: 'Light Purple', color: '#faf5ff' },
+];
+
 export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [sections, setSections] = useState<GuidanceSection[]>([]);
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
+  const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { currentCommunity } = useCommunityContext();
@@ -44,36 +74,35 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
     if (isOpen && guidanceData) {
       const content = (guidanceData as any)?.contentMarkdown;
       if (content && content.trim()) {
-        // Parse existing content (HTML or markdown) into sections
         parseSectionsFromContent(content);
       } else {
-        // Start with default template
         setSections(getDefaultSections());
       }
     }
   }, [isOpen, guidanceData]);
 
   const parseSectionsFromContent = (content: string) => {
-    // Check if content is HTML or markdown
-    if (content.includes('<h1') || content.includes('<h2') || content.includes('<ul')) {
-      // Parse HTML content
+    try {
+      // Try to parse as JSON first (new format)
+      const parsed = JSON.parse(content);
+      if (Array.isArray(parsed)) {
+        setSections(parsed);
+        return;
+      }
+    } catch {
+      // Fall back to parsing as HTML/markdown
       parseFromHtml(content);
-    } else {
-      // Parse markdown content
-      parseFromMarkdown(content);
     }
   };
 
   const parseFromHtml = (html: string) => {
-    // Simple HTML parsing - convert back to sections
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = html;
     
     const newSections: GuidanceSection[] = [];
     let sectionIndex = 1;
 
-    // Find all h1, h2, and ul elements
-    const elements = tempDiv.querySelectorAll('h1, h2, ul');
+    const elements = tempDiv.querySelectorAll('h1, h2, h3, p, ul, div[data-section]');
     
     elements.forEach((element) => {
       if (element.tagName === 'H1') {
@@ -81,22 +110,50 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
           id: String(sectionIndex++),
           title: element.textContent || 'Header',
           content: getNextTextContent(element),
-          type: 'header'
+          type: 'header',
+          color: (element as HTMLElement).style.color || '#000000',
+          alignment: ((element as HTMLElement).style.textAlign as any) || 'left',
+          headerSize: 'large'
         });
       } else if (element.tagName === 'H2') {
         newSections.push({
           id: String(sectionIndex++),
           title: element.textContent || 'Section',
           content: getNextTextContent(element),
-          type: 'text'
+          type: 'header',
+          color: (element as HTMLElement).style.color || '#000000',
+          alignment: ((element as HTMLElement).style.textAlign as any) || 'left',
+          headerSize: 'medium'
         });
-      } else if (element.tagName === 'UL') {
-        const listItems = Array.from(element.querySelectorAll('li')).map(li => `• ${li.textContent}`).join('\n');
+      } else if (element.tagName === 'H3') {
         newSections.push({
           id: String(sectionIndex++),
-          title: 'Guidelines',
+          title: element.textContent || 'Subsection',
+          content: getNextTextContent(element),
+          type: 'header',
+          color: (element as HTMLElement).style.color || '#000000',
+          alignment: ((element as HTMLElement).style.textAlign as any) || 'left',
+          headerSize: 'small'
+        });
+      } else if (element.tagName === 'UL') {
+        const listItems = Array.from(element.querySelectorAll('li')).map(li => li.textContent || '').join('\n');
+        newSections.push({
+          id: String(sectionIndex++),
+          title: 'List',
           content: listItems,
-          type: 'list'
+          type: 'list',
+          color: (element as HTMLElement).style.color || '#000000',
+          alignment: ((element as HTMLElement).style.textAlign as any) || 'left'
+        });
+      } else if (element.tagName === 'P' || element.tagName === 'DIV') {
+        newSections.push({
+          id: String(sectionIndex++),
+          title: 'Text Section',
+          content: element.textContent || '',
+          type: 'text',
+          color: (element as HTMLElement).style.color || '#000000',
+          alignment: ((element as HTMLElement).style.textAlign as any) || 'left',
+          backgroundColor: (element as HTMLElement).style.backgroundColor || 'transparent'
         });
       }
     });
@@ -108,7 +165,7 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
     let next = element.nextElementSibling;
     const textParts: string[] = [];
     
-    while (next && !['H1', 'H2', 'UL'].includes(next.tagName)) {
+    while (next && !['H1', 'H2', 'H3', 'UL'].includes(next.tagName)) {
       if (next.textContent) {
         textParts.push(next.textContent.trim());
       }
@@ -118,167 +175,120 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
     return textParts.join('\n').replace(/<[^>]*>/g, '').trim() || 'Enter your content here...';
   };
 
-  const parseFromMarkdown = (markdown: string) => {
-    const lines = markdown.split('\n');
-    const newSections: GuidanceSection[] = [];
-    let currentSection: Partial<GuidanceSection> | null = null;
-
-    lines.forEach((line) => {
-      if (line.startsWith('# ')) {
-        // Save previous section
-        if (currentSection) {
-          newSections.push(currentSection as GuidanceSection);
-        }
-        // Start new header section
-        currentSection = {
-          id: String(newSections.length + 1),
-          title: line.replace('# ', ''),
-          content: '',
-          type: 'header'
-        };
-      } else if (line.startsWith('## ')) {
-        // Save previous section
-        if (currentSection) {
-          newSections.push(currentSection as GuidanceSection);
-        }
-        // Start new text section
-        currentSection = {
-          id: String(newSections.length + 1),
-          title: line.replace('## ', ''),
-          content: '',
-          type: 'text'
-        };
-      } else if (line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().startsWith('*')) {
-        if (!currentSection || currentSection.type !== 'list') {
-          // Save previous section
-          if (currentSection) {
-            newSections.push(currentSection as GuidanceSection);
-          }
-          // Start new list section
-          currentSection = {
-            id: String(newSections.length + 1),
-            title: 'Guidelines',
-            content: line,
-            type: 'list'
-          };
-        } else {
-          currentSection.content += '\n' + line;
-        }
-      } else if (line.trim() && currentSection) {
-        if (currentSection.content) {
-          currentSection.content += '\n' + line;
-        } else {
-          currentSection.content = line;
-        }
-      }
-    });
-
-    // Add final section
-    if (currentSection) {
-      newSections.push(currentSection as GuidanceSection);
-    }
-
-    setSections(newSections.length > 0 ? newSections : getDefaultSections());
-  };
-
-  const getDefaultSections = () => [
+  const getDefaultSections = (): GuidanceSection[] => [
     {
       id: '1',
-      title: 'Welcome',
-      content: 'Welcome to our spiritual discipline community!',
-      type: 'header' as const
+      title: 'Spiritual Discipline Guidelines',
+      content: 'Welcome to our community guidelines',
+      type: 'header',
+      color: '#2563eb',
+      alignment: 'center',
+      headerSize: 'large'
     },
     {
       id: '2',
-      title: 'Daily Practices',
-      content: '• Bible Reading\n• Prayer\n• Fasting\n• Meditation',
-      type: 'list' as const
+      title: 'Bible Reading',
+      content: 'AMP Version - 1 or 2 chapters daily, reading slowly 2-3 times',
+      type: 'text',
+      color: '#000000',
+      alignment: 'left'
+    },
+    {
+      id: '3',
+      title: 'Fasting',
+      content: '12noon for starters, 3pm for growers (2 hrs prayer: Tongues, Precise Petition, Thanksgiving) - Philippians 4:6',
+      type: 'text',
+      color: '#000000',
+      alignment: 'left'
     }
   ];
 
-  const generateMarkdown = () => {
+  const addSection = () => {
+    const newSection: GuidanceSection = {
+      id: String(Date.now()),
+      title: 'New Section',
+      content: 'Enter your content here...',
+      type: 'text',
+      color: '#000000',
+      alignment: 'left'
+    };
+    setSections(prev => [...prev, newSection]);
+    setSelectedSection(newSection.id);
+  };
+
+  const removeSection = (id: string) => {
+    setSections(prev => prev.filter(s => s.id !== id));
+    if (selectedSection === id) {
+      setSelectedSection(null);
+    }
+  };
+
+  const updateSection = (id: string, updates: Partial<GuidanceSection>) => {
+    setSections(prev => 
+      prev.map(s => s.id === id ? { ...s, ...updates } : s)
+    );
+  };
+
+  const generateHtml = () => {
     return sections.map(section => {
-      switch (section.type) {
-        case 'header':
-          return `# ${section.title}\n\n${section.content}`;
-        case 'text':
-          return `## ${section.title}\n\n${section.content}`;
-        case 'list':
-          return `## ${section.title}\n\n${section.content}`;
-        default:
-          return `${section.content}`;
+      const style = {
+        color: section.color || '#000000',
+        textAlign: section.alignment || 'left',
+        backgroundColor: section.backgroundColor || 'transparent',
+        fontWeight: section.textStyle === 'bold' ? 'bold' : 'normal',
+        fontStyle: section.textStyle === 'italic' ? 'italic' : 'normal',
+        padding: section.backgroundColor !== 'transparent' ? '12px' : '0',
+        marginBottom: '16px'
+      };
+
+      if (section.type === 'header') {
+        const headerTag = section.headerSize === 'large' ? 'h1' : 
+                         section.headerSize === 'small' ? 'h3' : 'h2';
+        const fontSize = section.headerSize === 'large' ? '2rem' : 
+                        section.headerSize === 'small' ? '1.25rem' : '1.5rem';
+        
+        return `<${headerTag} style="color: ${section.color}; text-align: ${section.alignment}; font-size: ${fontSize}; margin-bottom: 8px;">${section.title}</${headerTag}>
+${section.content ? `<p style="color: ${section.color}; text-align: ${section.alignment}; background-color: ${section.backgroundColor || 'transparent'}; padding: ${section.backgroundColor !== 'transparent' ? '8px' : '0'}; font-weight: ${section.textStyle === 'bold' ? 'bold' : 'normal'}; font-style: ${section.textStyle === 'italic' ? 'italic' : 'normal'};">${section.content}</p>` : ''}`;
+      } else if (section.type === 'list') {
+        const items = section.content.split('\n').filter(line => line.trim()).map(item => 
+          `<li style="margin-bottom: 4px;">${item.replace(/^[•\-\*]\s*/, '')}</li>`
+        ).join('');
+        return `<div style="text-align: ${section.alignment}; background-color: ${section.backgroundColor || 'transparent'}; padding: ${section.backgroundColor !== 'transparent' ? '12px' : '0'};">
+<h3 style="color: ${section.color}; margin-bottom: 8px;">${section.title}</h3>
+<ul style="color: ${section.color}; margin-left: ${section.alignment === 'center' ? '0' : '20px'}; list-style-type: ${section.alignment === 'center' ? 'none' : 'disc'};">${items}</ul></div>`;
+      } else {
+        return `<div style="text-align: ${section.alignment}; background-color: ${section.backgroundColor || 'transparent'}; padding: ${section.backgroundColor !== 'transparent' ? '12px' : '0'};">
+<h3 style="color: ${section.color}; margin-bottom: 8px;">${section.title}</h3>
+<p style="color: ${section.color}; font-weight: ${section.textStyle === 'bold' ? 'bold' : 'normal'}; font-style: ${section.textStyle === 'italic' ? 'italic' : 'normal'};">${section.content}</p></div>`;
       }
     }).join('\n\n');
   };
 
-  const convertMarkdownToHtml = (markdown: string) => {
-    return markdown
-      .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold text-primary mb-3">$1</h1>')
-      .replace(/^## (.+)$/gm, '<h2 class="text-lg font-semibold mb-2">$1</h2>')
-      .replace(/^• (.+)$/gm, '<li class="ml-4">$1</li>')
-      .replace(/^- (.+)$/gm, '<li class="ml-4">$1</li>')
-      .replace(/^\\* (.+)$/gm, '<li class="ml-4">$1</li>')
-      .split('\n\n')
-      .map(paragraph => {
-        if (paragraph.includes('<li')) {
-          return `<ul class="list-disc ml-4 space-y-1">${paragraph}</ul>`;
-        }
-        return paragraph.replace(/\n/g, '<br>');
-      })
-      .join('<div class="mb-4"></div>');
-  };
-
-  const addSection = (type: 'header' | 'text' | 'list') => {
-    const newSection: GuidanceSection = {
-      id: String(sections.length + 1),
-      title: type === 'header' ? 'New Section' : type === 'list' ? 'Guidelines' : 'Information',
-      content: type === 'list' ? '• Item 1\n• Item 2\n• Item 3' : 'Enter your content here...',
-      type
-    };
-    setSections([...sections, newSection]);
-  };
-
-  const updateSection = (id: string, updates: Partial<GuidanceSection>) => {
-    setSections(sections.map(section => 
-      section.id === id ? { ...section, ...updates } : section
-    ));
-  };
-
-  const deleteSection = (id: string) => {
-    setSections(sections.filter(section => section.id !== id));
-  };
-
-  const moveSection = (id: string, direction: 'up' | 'down') => {
-    const index = sections.findIndex(s => s.id === id);
-    if ((direction === 'up' && index > 0) || (direction === 'down' && index < sections.length - 1)) {
-      const newSections = [...sections];
-      const newIndex = direction === 'up' ? index - 1 : index + 1;
-      [newSections[index], newSections[newIndex]] = [newSections[newIndex], newSections[index]];
-      setSections(newSections);
-    }
-  };
-
-  // Save guidance mutation
-  const saveGuidanceMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
       if (!currentCommunity?.id) throw new Error("No community selected");
-      const markdown = generateMarkdown();
-      const html = convertMarkdownToHtml(markdown);
-      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/guidance`, {
-        contentMarkdown: html
-      });
+      
+      // Save both the structured data and rendered HTML
+      const contentData = {
+        sections: sections,  // Store structured data for editing
+        contentMarkdown: generateHtml()  // Store rendered HTML for display
+      };
+      
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/guidance`, contentData);
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities", currentCommunity?.id, "guidance"]
-      });
+      if (currentCommunity?.id) {
+        queryClient.invalidateQueries({ 
+          queryKey: ["/api/communities", currentCommunity.id, "guidance"] 
+        });
+      }
       toast({
-        title: "Guidance Updated",
-        description: "Community guidelines have been updated successfully.",
+        title: "Guidelines Saved",
+        description: "Your spiritual discipline guidelines have been updated successfully",
       });
       setIsOpen(false);
-      onSave?.();
+      if (onSave) onSave();
     },
     onError: (error: any) => {
       toast({
@@ -289,29 +299,89 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
     },
   });
 
-  const handleSave = () => {
-    saveGuidanceMutation.mutate();
-  };
+  const ColorPicker = ({ value, onChange, label }: { value: string; onChange: (color: string) => void; label: string }) => (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">{label}</Label>
+      <div className="flex items-center space-x-2">
+        <div 
+          className="w-8 h-8 rounded border-2 border-gray-300 cursor-pointer"
+          style={{ backgroundColor: value }}
+          onClick={() => {
+            // Simple color picker - cycle through predefined colors
+            const currentIndex = colorOptions.findIndex(c => c.value === value);
+            const nextIndex = (currentIndex + 1) % colorOptions.length;
+            onChange(colorOptions[nextIndex].value);
+          }}
+        />
+        <Select value={value} onValueChange={onChange}>
+          <SelectTrigger className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {colorOptions.map(color => (
+              <SelectItem key={color.value} value={color.value}>
+                <div className="flex items-center space-x-2">
+                  <div 
+                    className="w-4 h-4 rounded border"
+                    style={{ backgroundColor: color.color }}
+                  />
+                  <span>{color.label}</span>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+
+  const BackgroundPicker = ({ value, onChange }: { value: string; onChange: (color: string) => void }) => (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">Background</Label>
+      <Select value={value || 'transparent'} onValueChange={onChange}>
+        <SelectTrigger className="w-40">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {backgroundColors.map(bg => (
+            <SelectItem key={bg.value} value={bg.value}>
+              <div className="flex items-center space-x-2">
+                <div 
+                  className="w-4 h-4 rounded border"
+                  style={{ backgroundColor: bg.color }}
+                />
+                <span>{bg.label}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const selectedSectionData = sections.find(s => s.id === selectedSection);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button data-testid="button-edit-guidance">
-          <Settings className="mr-2 h-4 w-4" />
-          Edit Content
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="gap-2"
+          data-testid="button-edit-guidelines"
+        >
+          <Settings className="h-4 w-4" />
+          Edit Guidelines
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
-            Guidance Panel Editor
-          </DialogTitle>
+          <DialogTitle>Spiritual Discipline Guidelines Editor</DialogTitle>
           <DialogDescription>
-            Create and edit community spiritual discipline guidelines with titles, formatted text, and bullet lists.
+            Create beautiful, formatted guidelines for your community
           </DialogDescription>
         </DialogHeader>
-        
+
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "edit" | "preview")} className="flex-1 flex flex-col">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="edit" className="flex items-center gap-2">
@@ -324,146 +394,256 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="edit" className="flex-1 overflow-hidden">
-            <div className="h-96 overflow-y-auto space-y-4 pr-2">
-              {/* Add Section Buttons */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">Add New Section</CardTitle>
-                </CardHeader>
-                <CardContent className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => addSection('header')}
-                    className="flex items-center gap-1"
-                  >
-                    <Hash className="h-3 w-3" />
-                    Header
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => addSection('text')}
-                    className="flex items-center gap-1"
-                  >
-                    <Type className="h-3 w-3" />
-                    Text
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => addSection('list')}
-                    className="flex items-center gap-1"
-                  >
-                    <List className="h-3 w-3" />
-                    List
-                  </Button>
-                </CardContent>
-              </Card>
+          <TabsContent value="edit" className="flex-1 flex gap-4 mt-4">
+            {/* Left Panel - Section List */}
+            <div className="w-1/3 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">Sections</h3>
+                <Button 
+                  size="sm" 
+                  onClick={addSection}
+                  className="gap-2"
+                  data-testid="button-add-section"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Section
+                </Button>
+              </div>
 
-              {/* Sections */}
-              {sections.map((section, index) => (
-                <Card key={section.id} className="border-l-4 border-l-primary">
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{section.type}</Badge>
-                        <Input
-                          value={section.title}
-                          onChange={(e) => updateSection(section.id, { title: e.target.value })}
-                          className="h-8 font-medium"
-                          placeholder="Section title"
-                        />
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {sections.map((section, index) => (
+                  <Card 
+                    key={section.id}
+                    className={`cursor-pointer transition-colors ${selectedSection === section.id ? 'ring-2 ring-blue-500' : ''}`}
+                    onClick={() => setSelectedSection(section.id)}
+                  >
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {section.type === 'header' && <Hash className="h-4 w-4" />}
+                          {section.type === 'text' && <Type className="h-4 w-4" />}
+                          {section.type === 'list' && <List className="h-4 w-4" />}
+                          <span 
+                            className="font-medium text-sm"
+                            style={{ color: section.color }}
+                          >
+                            {section.title}
+                          </span>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSection(section.id);
+                          }}
+                          className="h-8 w-8 p-0"
+                          data-testid={`button-remove-section-${section.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => moveSection(section.id, 'up')}
-                          disabled={index === 0}
-                          className="h-8 w-8 p-0"
+                      <p className="text-xs text-gray-600 mt-1 truncate">
+                        {section.content.slice(0, 50)}...
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Panel - Section Editor */}
+            <div className="flex-1 space-y-4">
+              {selectedSectionData ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Edit className="h-5 w-5" />
+                      Edit Section
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* Section Type */}
+                    <div className="space-y-2">
+                      <Label>Section Type</Label>
+                      <Select
+                        value={selectedSectionData.type}
+                        onValueChange={(type: 'header' | 'text' | 'list') => 
+                          updateSection(selectedSection!, { type })
+                        }
+                      >
+                        <SelectTrigger data-testid="select-section-type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="header">Header</SelectItem>
+                          <SelectItem value="text">Text Block</SelectItem>
+                          <SelectItem value="list">List</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Title */}
+                    <div className="space-y-2">
+                      <Label>Title</Label>
+                      <Input
+                        value={selectedSectionData.title}
+                        onChange={(e) => updateSection(selectedSection!, { title: e.target.value })}
+                        placeholder="Section title"
+                        data-testid="input-section-title"
+                      />
+                    </div>
+
+                    {/* Content */}
+                    <div className="space-y-2">
+                      <Label>Content</Label>
+                      <Textarea
+                        value={selectedSectionData.content}
+                        onChange={(e) => updateSection(selectedSection!, { content: e.target.value })}
+                        placeholder="Enter your content..."
+                        rows={6}
+                        data-testid="textarea-section-content"
+                      />
+                    </div>
+
+                    {/* Formatting Options */}
+                    <div className="grid grid-cols-2 gap-4">
+                      {/* Text Color */}
+                      <ColorPicker
+                        value={selectedSectionData.color || '#000000'}
+                        onChange={(color) => updateSection(selectedSection!, { color })}
+                        label="Text Color"
+                      />
+
+                      {/* Background Color */}
+                      <BackgroundPicker
+                        value={selectedSectionData.backgroundColor || 'transparent'}
+                        onChange={(backgroundColor) => updateSection(selectedSection!, { backgroundColor })}
+                      />
+
+                      {/* Alignment */}
+                      <div className="space-y-2">
+                        <Label>Text Alignment</Label>
+                        <div className="flex gap-1">
+                          {['left', 'center', 'right'].map(align => (
+                            <Button
+                              key={align}
+                              size="sm"
+                              variant={selectedSectionData.alignment === align ? 'default' : 'outline'}
+                              onClick={() => updateSection(selectedSection!, { alignment: align as any })}
+                              className="flex-1"
+                              data-testid={`button-align-${align}`}
+                            >
+                              {align === 'left' && <AlignLeft className="h-4 w-4" />}
+                              {align === 'center' && <AlignCenter className="h-4 w-4" />}
+                              {align === 'right' && <AlignRight className="h-4 w-4" />}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Header Size (only for headers) */}
+                      {selectedSectionData.type === 'header' && (
+                        <div className="space-y-2">
+                          <Label>Header Size</Label>
+                          <Select
+                            value={selectedSectionData.headerSize || 'medium'}
+                            onValueChange={(size: 'large' | 'medium' | 'small') => 
+                              updateSection(selectedSection!, { headerSize: size })
+                            }
+                          >
+                            <SelectTrigger data-testid="select-header-size">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="large">Large</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="small">Small</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+
+                      {/* Text Style */}
+                      <div className="space-y-2">
+                        <Label>Text Style</Label>
+                        <Select
+                          value={selectedSectionData.textStyle || 'normal'}
+                          onValueChange={(textStyle: 'normal' | 'bold' | 'italic') => 
+                            updateSection(selectedSection!, { textStyle })
+                          }
                         >
-                          ↑
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => moveSection(section.id, 'down')}
-                          disabled={index === sections.length - 1}
-                          className="h-8 w-8 p-0"
-                        >
-                          ↓
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteSection(section.id)}
-                          className="h-8 w-8 p-0 text-destructive"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
+                          <SelectTrigger data-testid="select-text-style">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="normal">Normal</SelectItem>
+                            <SelectItem value="bold">Bold</SelectItem>
+                            <SelectItem value="italic">Italic</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <Textarea
-                      value={section.content}
-                      onChange={(e) => updateSection(section.id, { content: e.target.value })}
-                      placeholder={
-                        section.type === 'list' 
-                          ? "• First item\n• Second item\n• Third item"
-                          : "Enter your content here..."
-                      }
-                      className="min-h-24 resize-none"
-                      rows={section.type === 'list' ? 4 : 3}
-                    />
-                    {section.type === 'list' && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Use • or - to create bullet points
-                      </p>
-                    )}
                   </CardContent>
                 </Card>
-              ))}
+              ) : (
+                <Card>
+                  <CardContent className="flex items-center justify-center h-64 text-gray-500">
+                    <div className="text-center space-y-2">
+                      <BookOpen className="h-12 w-12 mx-auto opacity-50" />
+                      <p>Select a section to edit or add a new one</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
 
-          <TabsContent value="preview" className="flex-1 overflow-hidden">
-            <Card className="h-96">
+          <TabsContent value="preview" className="flex-1 mt-4">
+            <Card className="h-full">
               <CardHeader>
-                <CardTitle>Preview</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Eye className="h-5 w-5" />
+                  Preview
+                </CardTitle>
               </CardHeader>
-              <CardContent className="h-full overflow-y-auto">
-                <div className="prose prose-sm max-w-none">
-                  <div dangerouslySetInnerHTML={{ 
-                    __html: convertMarkdownToHtml(generateMarkdown())
-                  }} />
-                </div>
+              <CardContent>
+                <div 
+                  className="prose max-w-none min-h-96 p-4 border rounded-lg bg-white"
+                  dangerouslySetInnerHTML={{ __html: generateHtml() }}
+                  data-testid="preview-content"
+                />
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
 
-        <Separator />
-        
-        <div className="flex justify-between items-center">
-          <p className="text-sm text-muted-foreground">
-            {sections.length} section{sections.length !== 1 ? 's' : ''}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSave} 
-              disabled={saveGuidanceMutation.isPending}
-              className="bg-primary hover:bg-primary/90"
-            >
-              <Save className="mr-2 h-4 w-4" />
-              {saveGuidanceMutation.isPending ? "Saving..." : "Save Changes"}
-            </Button>
-          </div>
+        {/* Save Button */}
+        <div className="flex justify-end gap-2 pt-4 border-t">
+          <Button 
+            variant="outline" 
+            onClick={() => setIsOpen(false)}
+            data-testid="button-cancel-edit"
+          >
+            Cancel
+          </Button>
+          <Button 
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending}
+            data-testid="button-save-guidelines"
+          >
+            {saveMutation.isPending ? (
+              <>
+                <Save className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save Guidelines
+              </>
+            )}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

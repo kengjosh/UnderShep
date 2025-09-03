@@ -42,7 +42,7 @@ export default function Dashboard() {
 
   // Get questions for current community only
   const { data: questions } = useQuery({
-    queryKey: ["/api/questions", currentCommunity?.id],
+    queryKey: currentCommunity?.id ? ["/api/questions", currentCommunity.id] : [],
     queryFn: async () => {
       if (!currentCommunity?.id) return [];
       const response = await fetch(`/api/questions?communityId=${currentCommunity.id}`);
@@ -53,7 +53,7 @@ export default function Dashboard() {
 
   // Get meetings for current community only
   const { data: meetings } = useQuery({
-    queryKey: ["/api/meetings", currentCommunity?.id],
+    queryKey: currentCommunity?.id ? ["/api/meetings", currentCommunity.id] : [],
     queryFn: async () => {
       if (!currentCommunity?.id) return [];
       const response = await fetch(`/api/meetings?communityId=${currentCommunity.id}`);

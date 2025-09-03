@@ -32,7 +32,11 @@ export default function GuidancePanel() {
   ];
 
   // Check if community has custom guidelines
-  const hasCustomGuidelines = guidancePanel && typeof guidancePanel === 'object' && 'contentMarkdown' in guidancePanel && guidancePanel.contentMarkdown && guidancePanel.contentMarkdown.trim() !== '';
+  const hasCustomGuidelines = guidancePanel && 
+    typeof guidancePanel === 'object' && 
+    'contentMarkdown' in guidancePanel && 
+    typeof (guidancePanel as any).contentMarkdown === 'string' &&
+    (guidancePanel as any).contentMarkdown.trim() !== '';
 
   return (
     <Card>
@@ -40,14 +44,27 @@ export default function GuidancePanel() {
         <CardTitle className="flex items-center">
           <BookOpen className="w-5 h-5 text-primary mr-2" />
           Spiritual Discipline Guidelines
+          {currentCommunity?.name && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              - {currentCommunity.name}
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {hasCustomGuidelines ? (
           // Show custom community guidelines
-          <div className="prose prose-sm max-w-none">
-            <div dangerouslySetInnerHTML={{ __html: guidancePanel.contentMarkdown as string }} />
-          </div>
+          <div 
+            className="prose prose-sm max-w-none"
+            style={{ 
+              lineHeight: '1.7',
+              fontFamily: 'system-ui, -apple-system, sans-serif'
+            }}
+            dangerouslySetInnerHTML={{ 
+              __html: (guidancePanel as any).contentMarkdown 
+            }}
+            data-testid="guidance-content"
+          />
         ) : (
           // Show default guidelines only if no custom guidelines exist
           <div className="grid md:grid-cols-2 gap-4 text-sm">

@@ -46,7 +46,7 @@ export default function Tracking() {
 
   // Get calendar locks for current community
   const { data: calendarLocks } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "calendar-locks"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "calendar-locks"] : [],
     enabled: !!currentCommunity?.id,
   });
 
