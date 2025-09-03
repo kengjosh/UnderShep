@@ -34,6 +34,7 @@ import {
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 interface SetupStep {
   id: string;
@@ -282,6 +283,7 @@ export default function CommunitySetup() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { switchCommunity } = useCommunityContext();
   
   // Get community ID from URL params
   const communityId = new URLSearchParams(window.location.search).get('community');
@@ -387,13 +389,19 @@ export default function CommunitySetup() {
     }
   });
 
-  // Complete setup - no API call needed, just redirect
+  // Complete setup - switch to new community
   const completeSetup = () => {
     toast({
       title: "Community setup complete!",
       description: "Your community is ready for members.",
     });
-    setLocation('/');
+    
+    // Switch to the newly created community before redirecting
+    if (communityId) {
+      switchCommunity(communityId);
+    } else {
+      setLocation('/');
+    }
   };
 
   const handleNext = async () => {
