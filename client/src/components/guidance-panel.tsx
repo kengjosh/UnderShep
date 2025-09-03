@@ -8,7 +8,7 @@ export default function GuidancePanel() {
 
   // Get guidance panel content for current community
   const { data: guidancePanel } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "guidance"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "guidance"] : [],
     enabled: !!currentCommunity?.id,
   });
 

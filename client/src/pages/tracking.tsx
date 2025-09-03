@@ -34,7 +34,7 @@ export default function Tracking() {
 
   // Get community members for current community only
   const { data: communityMembers } = useQuery<any[]>({
-    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "members"] : [],
     enabled: !!currentCommunity?.id,
   });
 
@@ -52,7 +52,7 @@ export default function Tracking() {
 
   // Get daily log data for current community
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", selectedMonth, selectedYear, selectedUserId],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "daily-log", selectedMonth, selectedYear, selectedUserId] : [],
     queryFn: async () => {
       if (!currentCommunity?.id) return null;
       const userIdParam = selectedUserId ? `&userId=${selectedUserId}` : '';

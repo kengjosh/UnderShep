@@ -36,7 +36,7 @@ export default function Dashboard() {
 
   // Get community members for current community only
   const { data: communityMembers } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "members"] : [],
     enabled: !!currentCommunity?.id,
   });
 
@@ -74,7 +74,7 @@ export default function Dashboard() {
   const currentYearForLog = now.getFullYear();
   
   const { data: dailyLog } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", currentMonth, currentYearForLog, selectedUserId],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "daily-log", currentMonth, currentYearForLog, selectedUserId] : [],
     queryFn: async () => {
       if (!currentCommunity?.id) return null;
       const response = await fetch(`/api/communities/${currentCommunity.id}/daily-log?month=${currentMonth}&year=${currentYearForLog}&userId=${selectedUserId}`);

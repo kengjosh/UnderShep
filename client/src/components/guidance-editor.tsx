@@ -35,7 +35,7 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
 
   // Get current guidance content
   const { data: guidanceData } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "guidance"],
+    queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "guidance"] : [],
     enabled: !!currentCommunity?.id && isOpen,
   });
 
