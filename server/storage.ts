@@ -760,7 +760,7 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async importCSVData(csvData: string, columnMapping: any, month: number, year: number): Promise<{ importedCount: number, errors: string[] }> {
+  async importCSVData(csvData: string, columnMapping: any, month: number, year: number, communityId: string = 'default'): Promise<{ importedCount: number, errors: string[] }> {
     const lines = csvData.trim().split('\n');
     if (lines.length < 2) {
       throw new Error('CSV must have at least a header row and one data row');
@@ -885,7 +885,7 @@ export class DatabaseStorage implements IStorage {
 
           await this.createOrUpdateDailyLog({
             userId: user.id,
-            communityId: 'default',
+            communityId: communityId,
             month,
             year,
             entries,
@@ -893,12 +893,12 @@ export class DatabaseStorage implements IStorage {
           });
 
           // Ensure user is a member of the community
-          const existingMembership = await this.getUserMembershipInCommunity(user.id, 'default');
+          const existingMembership = await this.getUserMembershipInCommunity(user.id, communityId);
           if (!existingMembership) {
             await this.createMembership({
               userId: user.id,
-              communityId: 'default',
-              roles: ['Member']
+              communityId: communityId,
+              roles: ['Member'] as string[]
             });
           }
 
@@ -908,7 +908,7 @@ export class DatabaseStorage implements IStorage {
         // Also ensure user discipline targets exist
         await this.createOrUpdateUserDisciplineTargets({
           userId: user.id,
-          communityId: 'default',
+          communityId: communityId,
           ...Object.fromEntries(
             Object.entries(entries).map(([key, value]) => [key, JSON.stringify(value)])
           )

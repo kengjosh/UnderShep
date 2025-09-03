@@ -630,8 +630,16 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/questions", requireAuth, async (req, res) => {
     try {
       console.log('Question request body:', req.body);
+      
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       const validated = insertQuestionSchema.parse({
-        communityId: req.body.communityId || 'default',
+        communityId: req.body.communityId || currentCommunityId,
         subgroupId: req.body.subgroupId || null,
         fromUserId: req.user!.id,
         toCommanderId: req.body.toCommanderId,
@@ -747,8 +755,16 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/meetings", requireAuth, async (req, res) => {
     try {
       console.log('Meeting request body:', req.body);
+      
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       const validated = insertMeetingSchema.parse({
-        communityId: req.body.communityId || 'default',
+        communityId: req.body.communityId || currentCommunityId,
         subgroupId: req.body.subgroupId || null,
         memberId: req.body.memberId || req.user!.id,
         commanderId: req.body.commanderId,
@@ -849,15 +865,24 @@ export function registerRoutes(app: Express): Server {
       const { userId } = req.params;
       // Only allow users to view their own targets or if they're an admin/commander
       if (userId !== req.user!.id) {
-        const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+        // Get user's current community context
+        const userMemberships = await storage.getUserMemberships(req.user!.id);
+        const currentCommunityId = userMemberships?.[0]?.communityId;
+        if (!currentCommunityId) {
+          return res.status(403).json({ message: "No community membership found" });
+        }
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
         if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
       
-      // Get user's first community for targets (assuming first community is default)
+      // Get user's current community for targets
       const memberships = await storage.getUserMemberships(userId);
-      const communityId = memberships?.[0]?.communityId || 'default';
+      const communityId = memberships?.[0]?.communityId;
+      if (!communityId) {
+        return res.status(404).json({ message: "User has no community membership" });
+      }
       
       const targets = await storage.getUserDisciplineTargets(userId, communityId);
       res.json(targets);
@@ -876,13 +901,20 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
       
+      // Get user's current community context
+      const memberships = await storage.getUserMemberships(userId);
+      const communityId = memberships?.[0]?.communityId;
+      if (!communityId) {
+        return res.status(404).json({ message: "User has no community membership" });
+      }
+      
       // Get current targets to preserve discipline targets (admin-only values)
-      const currentTargets = await storage.getUserDisciplineTargets(userId, 'default');
+      const currentTargets = await storage.getUserDisciplineTargets(userId, communityId);
       
       // Map completion goals while preserving existing discipline targets
       const disciplineData = {
         userId: userId,
-        communityId: 'default',
+        communityId: communityId,
         // Preserve existing discipline targets (admin-set values)
         bibleReading: currentTargets?.bibleReading || null,
         fasting: currentTargets?.fasting || null,
@@ -910,8 +942,15 @@ export function registerRoutes(app: Express): Server {
     try {
       const { month, year, userId, ...targets } = req.body;
       
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Only allow admins to update targets
-      const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const membership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions - Admin access required" });
       }
@@ -919,7 +958,7 @@ export function registerRoutes(app: Express): Server {
       // Map all discipline target fields
       const disciplineData = {
         userId: userId,
-        communityId: 'default',
+        communityId: currentCommunityId,
         bibleReading: targets.bibleReading || null,
         fasting: targets.fasting || null,
         morningIntimacy: targets.morningIntimacy || null,
@@ -948,15 +987,24 @@ export function registerRoutes(app: Express): Server {
       
       // Only allow users to view their own logs or if they're an admin/commander
       if (userId !== req.user!.id) {
-        const membership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+        // Get user's current community context
+        const userMemberships = await storage.getUserMemberships(req.user!.id);
+        const currentCommunityId = userMemberships?.[0]?.communityId;
+        if (!currentCommunityId) {
+          return res.status(403).json({ message: "No community membership found" });
+        }
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
         if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator', 'Commander'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
       }
       
-      // Get user's first community for logs (assuming first community is default)
+      // Get user's current community for logs
       const memberships = await storage.getUserMemberships(userId);
-      const communityId = memberships?.[0]?.communityId || 'default';
+      const communityId = memberships?.[0]?.communityId;
+      if (!communityId) {
+        return res.status(404).json({ message: "User has no community membership" });
+      }
       
       const logs = await storage.getUserDailyLogs(userId, communityId, {
         month: month ? parseInt(month as string) : undefined,
@@ -971,8 +1019,15 @@ export function registerRoutes(app: Express): Server {
   // Update user role (admin only)
   app.patch("/api/users/:userId/role", requireAuth, async (req, res) => {
     try {
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Check if user has admin permissions
-      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -987,10 +1042,14 @@ export function registerRoutes(app: Express): Server {
       const updated = await storage.updateUserRoles(req.params.userId, roles);
       
       if (updated) {
+        // Get user's current community context for audit log
+        const userMemberships = await storage.getUserMemberships(req.user!.id);
+        const currentCommunityId = userMemberships?.[0]?.communityId;
+        
         // Create audit log
         await storage.createAuditLog({
           actorId: req.user!.id,
-          communityId: 'default',
+          communityId: currentCommunityId || updated.communityId,
           entity: "membership",
           entityId: updated.id,
           action: "update",
@@ -1014,7 +1073,13 @@ export function registerRoutes(app: Express): Server {
       
       // Check if user is the commander or has admin role
       if (req.user!.id !== commanderId) {
-        const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
+        // Get user's current community context
+        const userMemberships = await storage.getUserMemberships(req.user!.id);
+        const currentCommunityId = userMemberships?.[0]?.communityId;
+        if (!currentCommunityId) {
+          return res.status(403).json({ message: "No community membership found" });
+        }
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
         if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
@@ -1037,7 +1102,13 @@ export function registerRoutes(app: Express): Server {
       
       // Check if user is the commander or has admin role
       if (req.user!.id !== commanderId) {
-        const membership = await storage.getUserMembershipInCommunity(req.user!.id, "default");
+        // Get user's current community context
+        const userMemberships = await storage.getUserMemberships(req.user!.id);
+        const currentCommunityId = userMemberships?.[0]?.communityId;
+        if (!currentCommunityId) {
+          return res.status(403).json({ message: "No community membership found" });
+        }
+        const membership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
         if (!membership || !hasAnyRole(membership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
           return res.status(403).json({ message: "Insufficient permissions" });
         }
@@ -1168,8 +1239,15 @@ export function registerRoutes(app: Express): Server {
   // Create subgroup
   app.post("/api/subgroups", requireAuth, async (req, res) => {
     try {
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Check admin permissions
-      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -1180,7 +1258,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const subgroup = await storage.createSubgroup({
-        communityId: 'default', 
+        communityId: currentCommunityId, 
         name: name.trim(),
         commanderId: req.user!.id, // Required field
       });
@@ -1210,8 +1288,15 @@ export function registerRoutes(app: Express): Server {
       const { id } = req.params;
       const { commanderId } = req.body;
       
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Check admin permissions
-      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -1234,8 +1319,15 @@ export function registerRoutes(app: Express): Server {
       const { userId } = req.params;
       const { subgroupId } = req.body;
       
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Check admin permissions
-      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -1416,12 +1508,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
-      const result = await storage.importCSVData(csvData, columnMapping, parseInt(importMonth), parseInt(importYear));
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId || 'default';
+
+      const result = await storage.importCSVData(csvData, columnMapping, parseInt(importMonth), parseInt(importYear), currentCommunityId);
       
       // Create audit log
       await storage.createAuditLog({
         actorId: req.user!.id,
-        communityId: 'default',
+        communityId: currentCommunityId,
         entity: "dailyLog",
         entityId: "bulk_import",
         action: "create",
@@ -1572,8 +1668,15 @@ export function registerRoutes(app: Express): Server {
   // Update application status (admin only)
   app.patch("/api/member-applications/:id/status", requireAuth, async (req, res) => {
     try {
+      // Get user's current community context
+      const userMemberships = await storage.getUserMemberships(req.user!.id);
+      const currentCommunityId = userMemberships?.[0]?.communityId;
+      if (!currentCommunityId) {
+        return res.status(403).json({ message: "No community membership found" });
+      }
+      
       // Check admin permissions
-      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, 'default');
+      const adminMembership = await storage.getUserMembershipInCommunity(req.user!.id, currentCommunityId);
       if (!adminMembership || !hasAnyRole(adminMembership.roles, ['SuperAdmin', 'InstitutionAdmin', 'CommunityModerator'])) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
@@ -1609,7 +1712,7 @@ export function registerRoutes(app: Express): Server {
           // Create community membership
           await storage.createMembership({
             userId: newUser.id,
-            communityId: 'default', // Using default community for now
+            communityId: currentCommunityId,
             roles: ['Member']
           });
 
@@ -1618,7 +1721,7 @@ export function registerRoutes(app: Express): Server {
             const targets = updatedApplication.disciplineTargets as any;
             await storage.createOrUpdateUserDisciplineTargets({
               userId: newUser.id,
-              communityId: 'default',
+              communityId: currentCommunityId,
               bibleReading: targets.bibleReading || null,
               fasting: targets.fasting || null,
               morningIntimacy: targets.morningIntimacy || null,
@@ -1638,7 +1741,7 @@ export function registerRoutes(app: Express): Server {
           // Create audit log for the new member
           await storage.createAuditLog({
             actorId: req.user!.id,
-            communityId: 'default',
+            communityId: currentCommunityId,
             entity: "membership", 
             entityId: newUser.id,
             action: "create",
