@@ -387,23 +387,14 @@ export default function CommunitySetup() {
     }
   });
 
-  // Complete setup
-  const completeSetupMutation = useMutation({
-    mutationFn: async () => {
-      // Mark community as configured
-      const res = await apiRequest('PUT', `/api/communities/${communityId}`, {
-        setupCompleted: true
-      });
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Community setup complete!",
-        description: "Your community is ready for members.",
-      });
-      setLocation('/');
-    }
-  });
+  // Complete setup - no API call needed, just redirect
+  const completeSetup = () => {
+    toast({
+      title: "Community setup complete!",
+      description: "Your community is ready for members.",
+    });
+    setLocation('/');
+  };
 
   const handleNext = async () => {
     if (currentStep === 2) {
@@ -443,7 +434,7 @@ export default function CommunitySetup() {
     
     if (currentStep === 6) {
       // Complete setup
-      await completeSetupMutation.mutateAsync();
+      completeSetup();
       return;
     }
     
@@ -798,13 +789,12 @@ export default function CommunitySetup() {
             onClick={handleNext}
             disabled={
               saveDisciplinesMutation.isPending || 
-              saveGuidanceMutation.isPending || 
-              completeSetupMutation.isPending ||
+              saveGuidanceMutation.isPending ||
               (currentStep === 2 && !selectedTheme)
             }
           >
             {currentStep === steps.length ? (
-              completeSetupMutation.isPending ? 'Launching...' : 'Launch Community'
+              'Launch Community'
             ) : (
               <>
                 Next
