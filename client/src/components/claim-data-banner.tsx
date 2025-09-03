@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCommunityContext } from "@/hooks/use-community-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ interface UnclaimedUser {
 }
 
 export default function ClaimDataBanner() {
+  const { currentCommunity } = useCommunityContext();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -35,8 +37,8 @@ export default function ClaimDataBanner() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/unclaimed-users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "daily-log"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "daily-log"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
       setIsDialogOpen(false);
       setSelectedUserId(null);
     },

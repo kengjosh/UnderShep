@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Upload, Download, FileSpreadsheet, CheckCircle, AlertCircle, ArrowRight, MapPin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 interface CSVPreview {
   headers: string[];
@@ -19,6 +20,7 @@ interface CSVPreview {
 }
 
 export default function ImportWizard() {
+  const { currentCommunity } = useCommunityContext();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [csvData, setCsvData] = useState("");
@@ -77,7 +79,7 @@ export default function ImportWizard() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "daily-log"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "daily-log"] });
       setStep(4);
       toast({
         title: "Import Successful",

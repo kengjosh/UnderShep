@@ -141,7 +141,7 @@ export default function SubgroupManagement() {
       <div className="text-center py-8">
         <p className="text-red-600">Error loading subgroups: {subgroupsError.message}</p>
         <Button 
-          onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] })}
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "subgroups"] })}
           className="mt-2"
         >
           Retry
