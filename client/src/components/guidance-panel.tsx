@@ -53,12 +53,17 @@ export default function GuidancePanel() {
       </CardHeader>
       <CardContent>
         {hasCustomGuidelines ? (
-          // Show custom community guidelines
+          // Show custom community guidelines - preserve all formatting
           <div 
-            className="prose prose-sm max-w-none"
+            className="max-w-none"
             style={{ 
-              lineHeight: '1.7',
-              fontFamily: 'system-ui, -apple-system, sans-serif'
+              lineHeight: '1.6',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              // Reset any inherited styles that might interfere
+              color: 'initial',
+              fontSize: 'initial',
+              fontWeight: 'initial',
+              textAlign: 'initial'
             }}
             dangerouslySetInnerHTML={{ 
               __html: (guidancePanel as any).contentMarkdown 
