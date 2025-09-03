@@ -96,8 +96,10 @@ export default function GuidanceEditor({ onSave }: GuidanceEditorProps) {
   };
 
   const parseFromHtml = (html: string) => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    // Use DOMParser for safe HTML parsing without script execution
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const tempDiv = doc.body;
     
     const newSections: GuidanceSection[] = [];
     let sectionIndex = 1;
