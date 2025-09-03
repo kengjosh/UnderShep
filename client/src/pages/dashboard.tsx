@@ -68,12 +68,19 @@ export default function Dashboard() {
     enabled: !!selectedUserId
   });
 
-  // Get daily log data for streaks calculation
+  // Get daily log data for streaks calculation (current month)
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYearForLog = now.getFullYear();
+  
   const { data: dailyLog } = useQuery({
-    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", selectedUserId],
+    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", currentMonth, currentYearForLog, selectedUserId],
     queryFn: async () => {
       if (!currentCommunity?.id) return null;
-      const response = await fetch(`/api/communities/${currentCommunity.id}/daily-log?userId=${selectedUserId}`);
+      const response = await fetch(`/api/communities/${currentCommunity.id}/daily-log?month=${currentMonth}&year=${currentYearForLog}&userId=${selectedUserId}`);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch daily log: ${response.status}`);
+      }
       return response.json();
     },
     enabled: !!selectedUserId && !!currentCommunity?.id
