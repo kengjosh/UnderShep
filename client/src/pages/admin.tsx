@@ -576,7 +576,7 @@ export default function Admin() {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "subgroups"] });
       toast({
         title: "Subgroup Created",
         description: "Subgroup has been created successfully. Use the Members tab to assign commanders and members.",
@@ -597,7 +597,8 @@ export default function Admin() {
   // Leave community mutation
   const leaveCommunityMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/communities/default/leave");
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/leave`);
       return await res.json();
     },
     onSuccess: () => {
@@ -621,7 +622,8 @@ export default function Admin() {
   // Generate invite code mutation
   const generateInviteMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/communities/default/invite-codes", {});
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/invite-codes`, {});
       return await res.json();
     },
     onSuccess: (data) => {

@@ -110,7 +110,8 @@ export default function Dashboard() {
   // Toggle lock mutation for admins
   const toggleLockMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("PATCH", "/api/communities/default/toggle-lock");
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("PATCH", `/api/communities/${currentCommunity.id}/toggle-lock`);
       return await res.json();
     },
     onSuccess: () => {

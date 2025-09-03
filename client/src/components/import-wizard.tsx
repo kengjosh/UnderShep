@@ -77,7 +77,7 @@ export default function ImportWizard() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/daily-log"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "daily-log"] });
       setStep(4);
       toast({
         title: "Import Successful",

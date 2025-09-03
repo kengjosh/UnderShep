@@ -13,20 +13,24 @@ import {
 } from "@/components/ui/select";
 import { Users, Shield, UserCheck, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 export default function SubgroupManagement() {
   const { toast } = useToast();
+  const { currentCommunity } = useCommunityContext();
 
   // Get subgroups
   const { data: subgroups, isLoading: loadingSubgroups, error: subgroupsError } = useQuery<any[]>({
-    queryKey: ["/api/communities/default/subgroups"],
+    queryKey: ["/api/communities", currentCommunity?.id, "subgroups"],
+    enabled: !!currentCommunity?.id,
     retry: 1,
     staleTime: 0, // Don't use cached data
   });
 
   // Get community members
   const { data: communityMembers, isLoading: loadingMembers } = useQuery<any[]>({
-    queryKey: ["/api/communities/default/members"],
+    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    enabled: !!currentCommunity?.id,
   });
 
   // Update subgroup commander mutation
@@ -36,7 +40,7 @@ export default function SubgroupManagement() {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "subgroups"] });
       toast({
         title: "Commander Updated",
         description: "Subgroup commander has been updated successfully.",
@@ -58,7 +62,7 @@ export default function SubgroupManagement() {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
       toast({
         title: "Member Assigned",
         description: "Member has been assigned to subgroup successfully.",
@@ -80,8 +84,8 @@ export default function SubgroupManagement() {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/subgroups"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "subgroups"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
       toast({
         title: "Success",
         description: "Subgroup deleted successfully",

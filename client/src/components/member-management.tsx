@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserCheck, Download, Upload, AlertCircle, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 const roleOptions = [
   { value: "Member", label: "Member", description: "Basic community member" },
@@ -114,11 +115,13 @@ function MultiRoleSelector({ member, onRolesChange, disabled }: {
 export default function MemberManagement() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { currentCommunity } = useCommunityContext();
   const [searchTerm, setSearchTerm] = useState("");
 
   // Get community members with roles
   const { data: communityMembers, isLoading, error } = useQuery<any[]>({
-    queryKey: ["/api/communities/default/members"],
+    queryKey: ["/api/communities", currentCommunity?.id, "members"],
+    enabled: !!currentCommunity?.id,
     retry: 3,
   });
 
@@ -129,7 +132,7 @@ export default function MemberManagement() {
       return await res.json();
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
       toast({
         title: "Role Updated",
         description: `Successfully updated roles to ${variables.newRoles.join(', ')}`,
@@ -151,12 +154,13 @@ export default function MemberManagement() {
   // Remove member mutation
   const removeMemberMutation = useMutation({
     mutationFn: async (userId: string) => {
-      const res = await apiRequest("DELETE", `/api/communities/default/members/${userId}`);
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const res = await apiRequest("DELETE", `/api/communities/${currentCommunity.id}/members/${userId}`);
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "stats"] });
       toast({
         title: "Member Removed",
         description: "Member has been successfully removed from the community",

@@ -35,8 +35,8 @@ export default function ClaimDataBanner() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/unclaimed-users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/daily-log"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "daily-log"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", "default", "members"] });
       setIsDialogOpen(false);
       setSelectedUserId(null);
     },

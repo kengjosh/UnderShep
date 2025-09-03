@@ -3,6 +3,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle } from "lucide-react";
 import DisciplineCarousel from "./discipline-carousel";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 interface SimplifiedTrackingProps {
   month: number;
@@ -13,6 +14,7 @@ interface SimplifiedTrackingProps {
 }
 
 export default function SimplifiedTracking({ month, year, userId, canEdit }: SimplifiedTrackingProps) {
+  const { currentCommunity } = useCommunityContext();
   
   // Get current date info
   const today = new Date();
@@ -20,12 +22,14 @@ export default function SimplifiedTracking({ month, year, userId, canEdit }: Sim
 
   // Get daily log data
   const { data: dailyLog, isLoading } = useQuery({
-    queryKey: ["/api/communities/default/daily-log", month, year, userId],
+    queryKey: ["/api/communities", currentCommunity?.id, "daily-log", month, year, userId],
     queryFn: async () => {
+      if (!currentCommunity?.id) return null;
       const userIdParam = userId ? `&userId=${userId}` : '';
-      const res = await apiRequest("GET", `/api/communities/default/daily-log?month=${month}&year=${year}${userIdParam}`);
+      const res = await apiRequest("GET", `/api/communities/${currentCommunity.id}/daily-log?month=${month}&year=${year}${userIdParam}`);
       return await res.json();
     },
+    enabled: !!currentCommunity?.id,
   });
 
 

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronLeft, ChevronRight, CheckCircle, X, Minus, Heart, Clock } from "lucide-react";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 // Import discipline background images
 import bibleReadingBg from "@assets/generated_images/Bible_reading_morning_scene_d2bf7d9e.png";
@@ -80,6 +81,7 @@ export default function DisciplineCarousel({
 }: DisciplineCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  const { currentCommunity } = useCommunityContext();
 
   const currentDiscipline = dailyDisciplines[currentIndex];
   const today = new Date();
@@ -92,8 +94,10 @@ export default function DisciplineCarousel({
       const currentDayStatus = dailyLog?.dayStatus || {};
       const disciplineStatus = currentDayStatus[discipline] || {};
       
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      
       const updatedLog = {
-        communityId: "default",
+        communityId: currentCommunity.id,
         month,
         year,
         entries: dailyLog?.entries || {},
@@ -106,11 +110,11 @@ export default function DisciplineCarousel({
         }
       };
 
-      const res = await apiRequest("POST", "/api/communities/default/daily-log", updatedLog);
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/daily-log`, updatedLog);
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/communities/default/daily-log", month, year, userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/communities", currentCommunity?.id, "daily-log", month, year, userId] });
       if (onStatusUpdate) onStatusUpdate();
       
       // Auto-advance to next discipline after update (for check-in mode)

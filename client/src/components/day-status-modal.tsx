@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useCommunityContext } from "@/hooks/use-community-context";
 
 interface DayStatusModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ const statusOptions = [
 ];
 
 export default function DayStatusModal({ isOpen, onClose, discipline, day }: DayStatusModalProps) {
+  const { currentCommunity } = useCommunityContext();
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth() + 1;
   const currentYear = currentDate.getFullYear();
@@ -26,7 +28,8 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
   const updateStatusMutation = useMutation({
     mutationFn: async (status: string) => {
       // Get existing daily log to merge with current data
-      const existingRes = await apiRequest("GET", `/api/communities/default/daily-log?month=${currentMonth}&year=${currentYear}`);
+      if (!currentCommunity?.id) throw new Error("No community selected");
+      const existingRes = await apiRequest("GET", `/api/communities/${currentCommunity.id}/daily-log?month=${currentMonth}&year=${currentYear}`);
       const existingLog = await existingRes.json();
       
       // Merge new status with existing dayStatus data
@@ -34,7 +37,7 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
       const disciplineStatus = currentDayStatus[discipline] || {};
       
       const updatedLog = {
-        communityId: "default",
+        communityId: currentCommunity.id,
         month: currentMonth,
         year: currentYear,
         entries: existingLog?.entries || {},
@@ -47,12 +50,12 @@ export default function DayStatusModal({ isOpen, onClose, discipline, day }: Day
         }
       };
 
-      const res = await apiRequest("POST", "/api/communities/default/daily-log", updatedLog);
+      const res = await apiRequest("POST", `/api/communities/${currentCommunity.id}/daily-log`, updatedLog);
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/communities/default/daily-log", currentMonth, currentYear] 
+        queryKey: ["/api/communities", currentCommunity?.id, "daily-log", currentMonth, currentYear] 
       });
       onClose();
     },
