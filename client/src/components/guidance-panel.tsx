@@ -7,9 +7,11 @@ export default function GuidancePanel() {
   const { currentCommunity } = useCommunityContext();
 
   // Get guidance panel content for current community
-  const { data: guidancePanel } = useQuery({
+  const { data: guidancePanel, isLoading, error } = useQuery({
     queryKey: currentCommunity?.id ? ["/api/communities", currentCommunity.id, "guidance"] : [],
     enabled: !!currentCommunity?.id,
+    staleTime: 30 * 1000, // Consider data fresh for 30 seconds
+    retry: 2,
   });
 
   const defaultGuidance = [
@@ -52,18 +54,22 @@ export default function GuidancePanel() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {hasCustomGuidelines ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span className="ml-3 text-muted-foreground">Loading guidelines...</span>
+          </div>
+        ) : error ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <p>Unable to load guidelines. Please refresh the page.</p>
+          </div>
+        ) : hasCustomGuidelines ? (
           // Show custom community guidelines - preserve all formatting
           <div 
-            className="max-w-none"
+            className="max-w-none prose prose-sm max-w-none dark:prose-invert"
             style={{ 
               lineHeight: '1.6',
               fontFamily: 'system-ui, -apple-system, sans-serif',
-              // Reset any inherited styles that might interfere
-              color: 'initial',
-              fontSize: 'initial',
-              fontWeight: 'initial',
-              textAlign: 'initial'
             }}
             dangerouslySetInnerHTML={{ 
               __html: (guidancePanel as any).contentMarkdown 

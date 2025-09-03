@@ -376,7 +376,7 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
           Edit Guidelines
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
+      <DialogContent className="max-w-7xl w-[95vw] h-[95vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Spiritual Discipline Guidelines Editor</DialogTitle>
           <DialogDescription>
@@ -384,7 +384,7 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "edit" | "preview")} className="flex-1 flex flex-col">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "edit" | "preview")} className="flex-1 flex flex-col min-h-0">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="edit" className="flex items-center gap-2">
               <Edit className="h-4 w-4" />
@@ -396,9 +396,9 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="edit" className="flex-1 flex gap-4 mt-4">
+          <TabsContent value="edit" className="flex-1 flex gap-4 mt-4 min-h-0 overflow-hidden">
             {/* Left Panel - Section List */}
-            <div className="w-1/3 space-y-4">
+            <div className="w-1/3 min-w-[320px] space-y-4 flex flex-col overflow-hidden">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">Sections</h3>
                 <Button 
@@ -412,7 +412,7 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
                 </Button>
               </div>
 
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div className="space-y-2 flex-1 overflow-y-auto min-h-0">
                 {sections.map((section, index) => (
                   <Card 
                     key={section.id}
@@ -455,7 +455,7 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
             </div>
 
             {/* Right Panel - Section Editor */}
-            <div className="flex-1 space-y-4">
+            <div className="flex-1 space-y-4 overflow-y-auto min-h-0">
               {selectedSectionData ? (
                 <Card>
                   <CardHeader>
@@ -601,7 +601,7 @@ ${section.content ? `<p style="color: ${section.color}; text-align: ${section.al
             </div>
           </TabsContent>
 
-          <TabsContent value="preview" className="flex-1 mt-4">
+          <TabsContent value="preview" className="flex-1 mt-4 min-h-0 overflow-y-auto">
             <Card className="h-full">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
